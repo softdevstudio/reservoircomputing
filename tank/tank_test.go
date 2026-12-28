@@ -38,19 +38,20 @@ func TestTapsAtTheEdgeAreSafe(t *testing.T) {
 }
 
 func TestListenerTellsRhythmsApart(t *testing.T) {
-	a, b := Rhythm{300, 300, 600}, Rhythm{600, 300, 300}
+	// Both end on the same gap, so the last gap alone gives nothing away.
+	a, b := Rhythm{300, 600, 300}, Rhythm{600, 300, 300}
 	l, err := Learn([]Rhythm{a}, []Rhythm{b}, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("tank %.3f, last tap only %.3f, gap list %.3f", l.Accuracy, l.JustLastTap, l.GapList)
+	t.Logf("tank %.3f, last gap only %.3f, gap list %.3f", l.Accuracy, l.LastGap, l.GapList)
 	if l.Accuracy < 0.97 {
 		t.Errorf("tank accuracy %.3f, want at least 0.97", l.Accuracy)
 	}
-	if l.JustLastTap != 0.5 {
-		t.Errorf("without memory the score should be chance, got %.3f", l.JustLastTap)
+	if l.LastGap > 0.6 {
+		t.Errorf("the last gap alone should be close to chance, got %.3f", l.LastGap)
 	}
-	sa, _ := l.Name(Rhythm{310, 290, 620})
+	sa, _ := l.Name(Rhythm{310, 590, 305})
 	sb, _ := l.Name(Rhythm{590, 310, 305})
 	if sa < 0.3 || sb > -0.3 {
 		t.Errorf("fresh taps: A gave %.2f, B gave %.2f", sa, sb)

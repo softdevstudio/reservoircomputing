@@ -131,13 +131,13 @@ func MemoryCapacity(c Config, maxDelay, rows int) (float64, []float64, error) {
 	return total, curve, nil
 }
 
-// Median returns the middle value (the lower one of two).
-func Median[T int | float64](v []T) T {
+// Median returns the middle value, or the average of the middle two.
+func Median[T int | float64](v []T) float64 {
 	s := append([]T(nil), v...)
 	for i := range s { // insertion sort: the lists are short
 		for j := i; j > 0 && s[j] < s[j-1]; j-- {
 			s[j], s[j-1] = s[j-1], s[j]
 		}
 	}
-	return s[(len(s)-1)/2]
+	return (float64(s[(len(s)-1)/2]) + float64(s[len(s)/2])) / 2
 }

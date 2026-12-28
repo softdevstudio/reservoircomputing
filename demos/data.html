@@ -42,12 +42,14 @@ function sample() {
 }
 async function load(text, label) {
   $("ask").hidden = $("result").hidden = true; got = null;
-  const c = await engine.call("columns", { CSV: text });
+  $("say").textContent = "Reading " + label + "."; $("what").textContent = "";
+  let c;
+  try { c = await engine.call("columns", { CSV: text }); } catch (e) { $("say").textContent = "That file can't be used."; throw e; }
   csv = text; name = label;
   $("col").replaceChildren(...c.columns.map((n) => new Option(n, n)));
   $("col").selectedIndex = c.columns.length - 1;
   $("what").textContent = label + ", " + c.rows.toLocaleString("en-US") + " rows";
-  $("ask").hidden = false; $("say").textContent = "Pick a column and press Train.";
+  $("ask").hidden = false; $("say").textContent = (c.note ? c.note + " " : "") + "Pick a column and press Train.";
 }
 $("file").onchange = guard(async (e) => {
   const f = e.target.files[0];
@@ -60,14 +62,20 @@ $("file").onfocus = () => { $("pick").style.outline = "3px solid #0E7C86"; };
 $("file").onblur = () => { $("pick").style.outline = ""; };
 $("sample").onclick = guard(async () => { await load(sample(), "made-up pump readings"); await train(); });
 $("go").onclick = guard(train);
+// While it trains the page takes no other file, so a result can't end up under
+// another file's name.
+function hold(on) {
+  for (const b of ["go", "sample", "file", "col", "ahead"]) $(b).disabled = on;
+  $("pick").style.opacity = on ? 0.5 : 1;
+}
 async function train() {
   const target = $("col").value, ahead = Number($("ahead").value);
-  for (const b of ["go", "sample"]) $(b).disabled = true;
+  hold(true);
   $("say").textContent = "Training. This can take a few seconds.";
   const t0 = performance.now();
   try { got = await engine.call("train", { CSV: csv, Target: [target], Horizon: ahead, Units: 100, Seed: 1 }); }
   catch (e) { $("say").textContent = "Training stopped."; $("result").hidden = true; throw e; }
-  finally { for (const b of ["go", "sample"]) $(b).disabled = false; }
+  finally { hold(false); }
   got.ahead = ahead;
   $("sRes").textContent = num(got.reservoir); $("sLin").textContent = num(got.linear); $("sRep").textContent = num(got.repeat);
   $("lLin").textContent = "error, linear model on the last " + got.linearRows + (got.linearRows === 1 ? " value" : " values");

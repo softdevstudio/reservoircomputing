@@ -41,7 +41,7 @@ jobs:
           set -o pipefail
           race=-race
           [ "$RUNNER_OS" = Windows ] && race=
-          go test -count=1 $race -timeout 30m ./... 2>&1 | tee test.log || {
+          { go test -count=1 $race -short -timeout 30m ./... && go test -count=1 -run Lorenz -v ./reservoir; } 2>&1 | tee test.log || {
             echo "::error::$(grep -E -- "--- FAIL|panic:|_test.go:[0-9]+:" test.log | head -120 | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}')"
             exit 1
           }

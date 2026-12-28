@@ -136,10 +136,10 @@ func ChooseLinear(inputs, targets [][]float64) (*Linear, error) {
 		}
 	}
 	if k == 0 {
-		if last == nil {
-			last = errors.New("too few rows, or no usable error score")
+		if last != nil {
+			return nil, last
 		}
-		return nil, last
+		k, ridge = 5, 1e-4 // the target stands still there, so nothing can be compared
 	}
 	return TrainLinear(k, ridge, inputs, targets)
 }
@@ -176,11 +176,9 @@ func ChooseReservoir(c Config, inputs, targets [][]float64) (*Model, error) {
 			}
 		}
 	}
-	if math.IsInf(best, 1) {
-		if last == nil {
-			last = errors.New("no setting gave a usable error score")
-		}
+	if math.IsInf(best, 1) && last != nil {
 		return nil, last
 	}
+	// If the target stands still in that stretch, pick is still c.
 	return Train(pick, inputs, targets)
 }

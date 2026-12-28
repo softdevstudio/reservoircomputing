@@ -123,14 +123,14 @@ func main() {
 		add(fmt.Sprintf("Memory, spectral radius %.1f", sr), "steps", "reservoir, 100 units", true, v)
 	}
 
-	a, b := tank.Rhythm{300, 300, 600}, tank.Rhythm{600, 300, 300}
+	a, b := tank.Rhythm{300, 600, 300}, tank.Rhythm{600, 300, 300}
 	var w, last, gaps []float64
 	for s := uint64(1); s <= seeds; s++ {
 		l := must(tank.Learn([]tank.Rhythm{a}, []tank.Rhythm{b}, s))
-		w, last, gaps = append(w, 100*l.Accuracy), append(last, 100*l.JustLastTap), append(gaps, 100*l.GapList)
+		w, last, gaps = append(w, 100*l.Accuracy), append(last, 100*l.LastGap), append(gaps, 100*l.GapList)
 	}
 	add("Bucket, two rhythms", "% right", "water, 12 probes", true, w)
-	add("Bucket, two rhythms", "% right", "linear, latest tap only", true, last)
+	add("Bucket, two rhythms", "% right", "linear, last gap only", true, last)
 	add("Bucket, two rhythms", "% right", "linear, given every gap", true, gaps)
 
 	out := results{seeds, redraws, rows}
@@ -144,7 +144,7 @@ func main() {
 }
 
 func table(r results) {
-	fmt.Printf("# Recorded results\n\nMedian of %d seeds, with the lowest and highest. Each seed draws a new reservoir\nand a new stretch of data. Error 0 is perfect and 1 is no better than guessing the\naverage. NARMA10 inputs redrawn because the system ran away: %d.\n\n", r.Seeds, r.Redraws)
+	fmt.Printf("# Recorded results\n\nMedian of %d seeds, with the lowest and highest. Each seed draws a new reservoir\nand a new stretch of data. Error 0 is perfect and 1 is no better than guessing the\naverage. The Mackey-Glass and NARMA10 rows search for settings on the training\nrows, for both models. For Lorenz only the linear model's settings are searched and\nthe reservoir's are fixed beforehand. Memory has no linear row: a plain list of the\nlast k values recalls exactly k. NARMA10 inputs redrawn because the system ran away: %d.\n\n", r.Seeds, r.Redraws)
 	fmt.Println("| Task | Model | Median | Lowest | Highest | Unit |\n|---|---|---|---|---|---|")
 	for _, r := range r.Rows {
 		fmt.Printf("| %s | %s | %.3g | %.3g | %.3g | %s |\n", r.Task, r.Model, r.Median, r.Lowest, r.Highest, r.Unit)

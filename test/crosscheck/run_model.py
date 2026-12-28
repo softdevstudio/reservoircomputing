@@ -25,7 +25,7 @@ def run(m, rows):
 
 if __name__ == "__main__":
     model = json.load(open(sys.argv[1]))
-    data = list(csv.DictReader(open(sys.argv[2])))
+    data = list(csv.DictReader(open(sys.argv[2], encoding="utf-8-sig")))
     print(",".join(model["outputNames"]))
     for out in run(model, [[float(r[n]) for n in model["inputNames"]] for r in data]):
         print(",".join(map(repr, out)))

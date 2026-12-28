@@ -9,7 +9,7 @@ exit with code 2, everything else that goes wrong with code 1.
 The first row holds column names. If it is all numbers, the columns are called
 `col1`, `col2` and so on. Columns that aren't numbers are fine as long as you don't
 ask for them. A missing or unreadable number in a column you use is an error that
-names the row.
+names the line, and so is a blank line between rows.
 
 ## reservoir train
 

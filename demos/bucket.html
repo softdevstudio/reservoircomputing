@@ -3,7 +3,7 @@
 <p id="problem" class="problem" role="alert" hidden></p>
 <div class="stage">
 <div>
-<canvas id="water" style="aspect-ratio:1;cursor:pointer;touch-action:manipulation" tabindex="0" role="button" aria-label="The water. Tap here, or press space, to drop a pebble."></canvas>
+<canvas id="water" style="aspect-ratio:1;cursor:pointer;touch-action:manipulation" tabindex="0" role="button" aria-label="The water. Tap here, or press space or Enter, to drop a pebble."></canvas>
 <p class="note">The dots are 12 probes. They read the height of the water, and that is all the trained part ever sees.</p>
 </div>
 <div class="panel">
@@ -15,7 +15,7 @@
 </div>
 <div class="scores" id="scores" hidden>
 <div class="score us"><b id="sWater">&nbsp;</b><span>right from the ripples</span></div>
-<div class="score them"><b id="sLast">&nbsp;</b><span>right for a linear model that only knows the latest tap</span></div>
+<div class="score them"><b id="sLast">&nbsp;</b><span>right for a linear model that only knows the last gap</span></div>
 <div class="score"><b id="sGaps">&nbsp;</b><span>right for a linear model handed the whole list of gaps</span></div>
 </div>
 <div class="after">
@@ -28,13 +28,13 @@
 <script src="shared.js?v={{.Version}}"></script>
 <script>
 "use strict";
-const TAKES = 3, PAUSE = 1100; // a pause this long ends a rhythm
-const READY = { A: [300, 300, 600], B: [600, 300, 300] };
-let info, side, takes, learned, taps, timer, pending = 0, right, asked, busy = false, playing = 0, last = null;
+const water = $("water"), TAKES = 3, PAUSE = 1100; // a pause this long ends a rhythm
+const READY = { A: [300, 600, 300], B: [600, 300, 300] };
+let info, side, takes, learned, taps, timer, pending = 0, right, asked, busy = false, playing = 0, expected = null, last = null, round = 0, performing = false;
 
 function say(s) { $("say").textContent = s; }
 function start() {
-  playing++;
+  playing++; round++; performing = busy = false; expected = null; clearTimeout(timer);
   side = "A"; takes = { A: [], B: [] }; learned = false; taps = []; right = asked = 0; last = null;
   $("scores").hidden = true; $("playA").disabled = $("playB").disabled = true; $("ready").disabled = false; $("guesses").textContent = "";
   say("Tap rhythm A. Take 1 of " + TAKES + ".");
@@ -44,12 +44,14 @@ function drop() {
   pending++;
   taps.push(performance.now());
   clearTimeout(timer);
-  timer = setTimeout(guard(ended), PAUSE);
+  if (!performing) timer = setTimeout(guard(ended), PAUSE);
   drawTakes();
 }
 function tap() {
   if (!info || busy) return;
   playing++; // a visitor's tap stops a rhythm being played
+  expected = null;
+  if (performing) { performing = false; taps = []; say("Listening to you."); }
   if (taps.length >= info.maxTaps) return say("That's a long one. Pause a moment and it will be taken as it is.");
   drop();
 }
@@ -67,18 +69,22 @@ async function ended() {
 }
 async function learn() {
   busy = true; say("Learning.");
+  const mine = round;
   let r;
   try { r = await engine.call("learn", { A: takes.A, B: takes.B, Seed: 1 }); }
-  catch (e) { busy = false; start(); throw e; }
+  catch (e) { if (mine === round) start(); throw e; }
+  if (mine !== round) return false; // started over in the meantime
   busy = false; learned = true;
-  $("sWater").textContent = pct(r.accuracy); $("sLast").textContent = pct(r.lastTap); $("sGaps").textContent = pct(r.gapList);
+  $("sWater").textContent = pct(r.accuracy); $("sLast").textContent = pct(r.lastGap); $("sGaps").textContent = pct(r.gapList);
   $("n1").textContent = r.trained; $("n2").textContent = r.tested;
   $("scores").hidden = false; $("playA").disabled = $("playB").disabled = false; $("ready").disabled = true;
   say(r.accuracy < 0.8 ? "Learned, but these two rhythms are hard to tell apart. Try a pair that differs more." : "Learned. Tap either rhythm and the water will name it.");
   drawTakes();
+  return true;
 }
 async function name(gaps) {
-  const y = await engine.call("name", { Gaps: gaps });
+  const mine = round, y = await engine.call("name", { Gaps: gaps });
+  if (mine !== round) return;
   const who = y > 0 ? "A" : "B";
   last = gaps;
   say(Math.abs(y) < 0.3 ? "Not sure. It leans to " + who + "." : "That was " + who + ".");
@@ -89,35 +95,34 @@ async function name(gaps) {
   }
   drawTakes();
 }
-let expected = null;
 async function play(which) {
-  if (busy) return;
+  if (busy || !learned) return;
   const me = ++playing;
+  performing = true; expected = null;
   clearTimeout(timer); taps = [];
   const src = takes[which][Math.floor(Math.random() * takes[which].length)], tempo = 0.92 + Math.random() * 0.16;
   say("Playing.");
   drop();
-  for (const g of src) {
-    await new Promise((f) => setTimeout(f, Math.max(80, g * tempo * (0.95 + Math.random() * 0.1))));
+  for (let i = 0; i < src.length; i++) {
+    await new Promise((f) => setTimeout(f, Math.min(1400, Math.max(80, src[i] * tempo * (0.95 + Math.random() * 0.1)))));
     if (me !== playing) return;
+    if (i === src.length - 1) { performing = false; expected = which; } // now the pause can end it
     drop();
   }
-  expected = which;
 }
-$("playA").onclick = () => play("A");
-$("playB").onclick = () => play("B");
-$("again").onclick = () => { clearTimeout(timer); expected = null; start(); };
+$("playA").onclick = guard(() => play("A"));
+$("playB").onclick = guard(() => play("B"));
+$("again").onclick = () => { start(); water.focus({ preventScroll: true }); };
 $("ready").onclick = guard(async () => {
   clearTimeout(timer); taps = [];
   takes = { A: [READY.A], B: [READY.B] };
-  await learn();
-  say("Learned: A is short, short, long. B is long, short, short. Play one, or tap it yourself.");
+  water.focus({ preventScroll: true });
+  if (await learn()) say("Learned: A is short, long, short. B is long, short, short. Play one, or tap it yourself.");
 });
-const water = $("water");
-water.addEventListener("pointerdown", (e) => { e.preventDefault(); water.focus({ preventScroll: true }); expected = null; tap(); });
+water.addEventListener("pointerdown", (e) => { e.preventDefault(); water.focus({ preventScroll: true }); tap(); });
 addEventListener("keydown", (e) => {
-  if (e.code !== "Space" || e.repeat || /^(BUTTON|A|INPUT|SELECT)$/.test(e.target.tagName)) return;
-  e.preventDefault(); expected = null; tap();
+  if (!(e.code === "Space" || (e.key === "Enter" && e.target === water)) || e.repeat || /^(BUTTON|A|INPUT|SELECT)$/.test(e.target.tagName)) return;
+  e.preventDefault(); tap();
 });
 
 function drawTakes() {

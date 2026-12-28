@@ -55,10 +55,10 @@ func TestBucket(t *testing.T) {
 	if f := s.Frame(); len(f) != 1600 || f[15*40+10] == 0 {
 		t.Error("the tap left no mark")
 	}
-	var r struct{ Accuracy, LastTap, GapList float64 }
-	call(t, s, "learn", `{"A":[[300,300,600]],"B":[[600,300,300]],"Seed":1}`, &r)
+	var r struct{ Accuracy, LastGap, GapList float64 }
+	call(t, s, "learn", `{"A":[[300,600,300]],"B":[[600,300,300]],"Seed":1}`, &r)
 	var y float64
-	call(t, s, "name", `{"Gaps":[310,305,580]}`, &y)
+	call(t, s, "name", `{"Gaps":[310,580,305]}`, &y)
 	if r.Accuracy < 0.95 || y < 0.3 {
 		t.Errorf("accuracy %.2f, score %.2f", r.Accuracy, y)
 	}

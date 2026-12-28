@@ -3,6 +3,7 @@ package reservoir
 import (
 	"fmt"
 	"math"
+	"slices"
 )
 
 // Task is a table to learn from: predict Outputs, Horizon rows ahead, from
@@ -18,7 +19,7 @@ type Task struct {
 // Report compares the reservoir with simpler models on rows none of them saw.
 type Report struct {
 	Rows, TestRows            int
-	Reservoir, Linear, Repeat float64 // NRMSE
+	Reservoir, Linear, Repeat float64 // NRMSE; Repeat is NaN unless the inputs hold the targets
 	LinearRows                int     // history the linear model reads
 	Verdict                   string
 	Model                     *Model // trained again on all rows
@@ -65,10 +66,18 @@ func TrainAndCompare(t Task) (*Report, error) {
 	}
 	r := &Report{Rows: len(t.Inputs), TestRows: n - cut, LinearRows: l.K, LinearModel: l,
 		Reservoir: NRMSE(out[cut:], y[cut:]), Linear: NRMSE(l.Run(x)[cut:], y[cut:]),
-		Repeat: NRMSE(t.Outputs[cut:n], y[cut:])}
+		Repeat: math.NaN()}
+	if t.Horizon > 0 && covers(t.InputNames, t.OutputNames) {
+		r.Repeat = NRMSE(t.Outputs[cut:n], y[cut:])
+	}
+	best := math.Min(r.Reservoir, r.Linear)
 	switch {
 	case math.IsNaN(r.Reservoir):
 		r.Verdict = "The target doesn't change in the held-back rows, so there is nothing to score."
+	case r.Repeat <= best:
+		r.Verdict = "Repeating the last value beat both models. This series may not be predictable from its own past."
+	case best > 0.95:
+		r.Verdict = "Neither model did better than guessing the average. There may be nothing here to predict."
 	case r.Reservoir < 0.95*r.Linear:
 		r.Verdict = "The reservoir did better than the linear model."
 	case r.Linear < 0.95*r.Reservoir:
@@ -76,12 +85,19 @@ func TrainAndCompare(t Task) (*Report, error) {
 	default:
 		r.Verdict = "It's a draw. The linear model is simpler, so prefer that."
 	}
-	if t.Horizon > 0 && r.Repeat <= math.Min(r.Reservoir, r.Linear) {
-		r.Verdict = "Repeating the last value beat both models. This series may not be predictable from its own past."
-	}
 	if r.Model, err = Train(m.Net.Config, x, y); err != nil {
 		return nil, err
 	}
 	r.Model.InputNames, r.Model.OutputNames, r.Model.Horizon = t.InputNames, t.OutputNames, t.Horizon
 	return r, nil
+}
+
+// covers reports whether every output is also an input.
+func covers(in, out []string) bool {
+	for _, o := range out {
+		if !slices.Contains(in, o) {
+			return false
+		}
+	}
+	return true
 }

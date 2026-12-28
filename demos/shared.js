@@ -36,10 +36,13 @@ function clearFail() { $("problem").hidden = true; }
 
 // guard runs an async handler and shows its error on the page.
 const guard = (f) => async (...a) => {
-  try { clearFail(); await f(...a); } catch (e) { fail(cap(e.message)); }
+  try { clearFail(); await f(...a); } catch (e) {
+    fail(cap(e.message));
+    if (/^(Training|Measuring|Learning|Loading|Playing)/.test($("say").textContent)) $("say").textContent = "Stopped.";
+  }
 };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
-const pct = (v) => (v * 100).toFixed(v > 0.995 || v < 0.005 ? 0 : 1).replace(/\.0$/, "") + "%";
+const pct = (v) => (v * 100).toFixed(1).replace(/\.0$/, "") + "%";
 const num = (v) => v === undefined ? "none" : v === 0 ? "0" : Math.abs(v) < 0.001 ? v.toExponential(1) : v.toPrecision(3);
 
 // pen sizes a canvas to its box and the screen, and returns its context.

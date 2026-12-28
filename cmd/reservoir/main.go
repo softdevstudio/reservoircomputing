@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -147,7 +148,17 @@ func train(args []string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	inNames, outNames := strings.Split(inputs, ","), strings.Split(target, ",")
+	inNames, err := reservoir.CleanNames(strings.Split(inputs, ","))
+	if err != nil {
+		return bad("--inputs: %v", err)
+	}
+	outNames, err := reservoir.CleanNames(strings.Split(target, ","))
+	if err != nil {
+		return bad("--target: %v", err)
+	}
+	if t.Note != "" {
+		fmt.Fprintln(out, t.Note)
+	}
 	if h == 0 {
 		for _, a := range inNames {
 			for _, b := range outNames {
@@ -181,25 +192,12 @@ func train(args []string, in io.Reader, out io.Writer) error {
 	fmt.Fprintf(out, "Error: 0 is perfect, 1 is no better than guessing the average.\n\n")
 	fmt.Fprintf(out, "  %-26s %.4g\n", fmt.Sprintf("reservoir (%d units)", n), rep.Reservoir)
 	fmt.Fprintf(out, "  %-26s %.4g\n", fmt.Sprintf("linear model (%d rows)", rep.LinearRows), rep.Linear)
-	if h > 0 && inputsCover(inNames, outNames) {
+	if !math.IsNaN(rep.Repeat) {
 		fmt.Fprintf(out, "  %-26s %.4g\n", "repeat the last value", rep.Repeat)
 	}
 	fmt.Fprintf(out, "\n%s\n", rep.Verdict)
 	fmt.Fprintf(out, "Saved %s, trained again on all rows.\n", output)
 	return nil
-}
-
-func inputsCover(in, out []string) bool {
-	for _, o := range out {
-		ok := false
-		for _, i := range in {
-			ok = ok || i == o
-		}
-		if !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func loadModel(path string) (*reservoir.Model, error) {

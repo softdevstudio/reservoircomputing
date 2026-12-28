@@ -33,6 +33,6 @@ compared with the Go engine's in `test/results/crosscheck.txt`.
 
 ## What a loader should check
 
-The Go loader refuses a file when the format name is different, a list has the
-wrong length, a connection points to a unit that doesn't exist, or a column scale
+The Go loader refuses a file when the format name is different, a field is missing
+or null, a list has the wrong length, a connection points to a unit that doesn't exist, or a column scale
 isn't above zero.

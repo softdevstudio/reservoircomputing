@@ -51,32 +51,41 @@ def bucket(page, touch):
           for (const g of gaps) { await new Promise(r => setTimeout(r, g)); hit(); }
         }""", gaps)
 
-    for k, g in (("A", [250, 250, 500]), ("B", [500, 250, 250])):
+    for k, g in (("A", [250, 500, 250]), ("B", [500, 250, 250])):
         for i in range(3):
             wait_text(page, "#say", ("hythm A" if k == "A" else "B") + r".*[Tt]ake %d of 3" % (i + 1))
             tap(g)
     wait_text(page, "#say", "^Learned")
-    expect(number(page, "#sWater") > 95, f"bucket: {page.inner_text('#sWater')} from ripples, {page.inner_text('#sLast')} from the latest tap, {page.inner_text('#sGaps')} from the gap list")
-    expect(page.inner_text("#sLast") == "50%", "bucket: no memory means chance")
-    tap([260, 240, 510])
+    expect(number(page, "#sWater") > 95, f"bucket: {page.inner_text('#sWater')} from ripples, {page.inner_text('#sLast')} from the last gap, {page.inner_text('#sGaps')} from the gap list")
+    expect(number(page, "#sLast") < 62, "bucket: the last gap alone is close to chance")
+    tap([260, 510, 245])
     wait_text(page, "#say", "That was|Not sure")
     expect(page.inner_text("#say") == "That was A.", "bucket: names a fresh A")
     page.click("#playB")
     wait_text(page, "#guesses", "of 1")
     expect("1 of 1" in page.inner_text("#guesses"), "bucket: names a played B")
     page.click("#again")
-    page.click("#ready")
-    wait_text(page, "#say", "Learned: A")
-    page.click("#again")
-    page.keyboard.press("Escape")
-    page.focus("#water")
+    page.evaluate("() => { document.getElementById('ready').click(); document.getElementById('again').click(); }")
+    page.wait_for_timeout(1500)
+    expect("Take 1 of 3" in page.inner_text("#say") and page.is_disabled("#playA"), "bucket: starting over while it learns sticks")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    page.keyboard.press("Space")
+    wait_text(page, "#say", "take 2 of 3")
     page.keyboard.press("Space")
     wait_text(page, "#say", "One tap isn't a rhythm")
     expect(True, "bucket: space bar taps, and a single tap is explained")
     page.click("#ready")
     wait_text(page, "#say", "Learned: A")
+    # Long gaps must survive being played back, and a visitor can break in.
+    page.evaluate("() => { takes = { A: [[1050, 300]], B: [[300, 1050]] }; return learn(); }")
+    page.evaluate("() => { right = asked = 0; Math.random = () => 0.99; }")
+    page.click("#playB")
+    wait_text(page, "#guesses", "1 of 1")
     page.click("#playA")
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(400)
+    page.click("#water")
+    expect(page.evaluate("() => taps.length") == 1, "bucket: long gaps play back whole, and a visitor's tap takes over")
 
 
 def inside(page, touch):
@@ -96,12 +105,14 @@ def inside(page, touch):
 
 def chaos(page, touch):
     wait_text(page, "#say", "Ready")
-    for i in range(2):
+    page.click("#go")
+    wait_text(page, "#say", "Now running alone")
+    for i in range(1, 3):
         page.click("#go")
         wait_text(page, "#medL", "your %d run" % (i + 1))
     r, l = number(page, "#sRes"), number(page, "#sLin")
     expect(r > l, f"chaos: reservoir {r}, linear {l} Lyapunov times")
-    expect(number(page, "#sBest") >= number(page, "#sMed"), "chaos: best is at least the median")
+    expect(number(page, "#sBest") >= number(page, "#sMed"), "chaos: a skipped run still counts, best is at least the median")
 
 
 def data(page, touch):
@@ -127,6 +138,7 @@ def data(page, touch):
         expect(worst < 1e-9, f"data: downloaded model in the {who} differs by at most {worst:.1g}")
     page.set_input_files("#file", files=[{"name": "bad.csv", "mimeType": "text/csv", "buffer": b"a,b\nx,y\n"}])
     wait_text(page, "#problem", "No column")
+    expect("can't be used" in page.inner_text("#say") and not page.is_visible("#result"), "data: a bad file clears the old result")
     expect(True, "data: a file without numbers is explained")
     page.set_input_files("#file", files=[{"name": "short.csv", "mimeType": "text/csv", "buffer": b"v\n1\n2\n3\n"}])
     wait_text(page, "#say", "Pick a column")

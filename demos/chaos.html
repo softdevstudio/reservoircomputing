@@ -63,6 +63,7 @@ $("go").onclick = guard(async () => {
   const t0 = performance.now();
   try { run = await engine.call("chaos", { Seed: 1 + Math.floor(Math.random() * 1e6), Units: 200 }); }
   finally { $("go").disabled = false; $("go").textContent = "Another run"; }
+  past.push(lt(run.reservoirSteps)); // counted now, so skipping ahead can't hide a bad run
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   $("rows").textContent = run.trainRows.toLocaleString("en-US");
   $("sRes").textContent = $("sLin").textContent = "\u00a0";
@@ -78,7 +79,6 @@ $("go").onclick = guard(async () => {
   }
   draw();
   const r = lt(run.reservoirSteps);
-  past.push(r);
   const s = [...past].sort((a, b) => a - b), m = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
   $("sRes").textContent = r.toFixed(1); $("sLin").textContent = lt(run.linearSteps).toFixed(1);
   $("sMed").textContent = m.toFixed(1); $("sBest").textContent = s[s.length - 1].toFixed(1);

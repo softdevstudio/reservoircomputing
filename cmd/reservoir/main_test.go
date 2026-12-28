@@ -97,6 +97,7 @@ func TestBadInput(t *testing.T) {
 	hole := write(t, "hole.csv", strings.Replace(waves(600), "d300,", "d300,,", 1))
 	word := write(t, "word.csv", strings.Replace(waves(600), "\nd1,", "\nd1,x", 1))
 	twice := write(t, "twice.csv", "a,a\n1,2\n")
+	gap := write(t, "gap.csv", "a\n"+strings.Repeat("1\n", 99)+"\n"+strings.Repeat("2\n", 99))
 	empty := write(t, "empty.csv", "")
 	out := filepath.Join(t.TempDir(), "m.json")
 	for _, tc := range []struct {
@@ -117,8 +118,11 @@ func TestBadInput(t *testing.T) {
 		{"train " + data + " --target load --horizon 550 -o " + out, 1, "too few"},
 		{"train " + short + " --target load -o " + out, 1, "too few"},
 		{"train " + hole + " --target load -o " + out, 1, "wrong number of fields"},
-		{"train " + word + " --target load -o " + out, 1, "row 3, column load"},
+		{"train " + word + " --target load -o " + out, 1, "line 3, column load"},
 		{"train " + twice + " --target a -o " + out, 1, "two columns"},
+		{"train " + gap + " --target a -o " + out, 1, "line 101 is blank"},
+		{"train " + data + " --target load --inputs temp,,load -o " + out, 2, "empty"},
+		{"train " + data + " --target load,load -o " + out, 2, "named twice"},
 		{"train " + empty + " --target a -o " + out, 1, "empty"},
 		{"train nowhere.csv --target a -o " + out, 1, "nowhere.csv"},
 		{"run " + data + " " + data, 1, "not a readable model"},
@@ -132,6 +136,14 @@ func TestBadInput(t *testing.T) {
 	}
 	if _, err := os.Stat(out); err == nil {
 		t.Error("a failed command left a model file")
+	}
+}
+
+func TestSpacesDontHideALeak(t *testing.T) {
+	data := write(t, "data.csv", waves(300))
+	_, e, code := call(t, "", "train", data, "--target", "load", "--inputs", "temp, load", "--horizon", "0", "-o", filepath.Join(t.TempDir(), "m.json"))
+	if code != 2 || !strings.Contains(e, "can't also be an input") {
+		t.Errorf("the target slipped in as an input: %d %s", code, e)
 	}
 }
 

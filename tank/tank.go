@@ -179,10 +179,10 @@ type Listener struct {
 	tank    *Tank
 	scale   reservoir.Scaler
 	readout *reservoir.Readout
-	// Accuracy is the share of fresh variations named correctly. JustLastTap is
-	// the same for a linear model that sees only the latest tap, and GapList for
+	// Accuracy is the share of fresh variations named correctly. LastGap is
+	// the same for a linear model that sees only the gap before the latest tap, and GapList for
 	// one that is handed the whole list of gaps.
-	Accuracy, JustLastTap, GapList float64
+	Accuracy, LastGap, GapList float64
 	// Trained and Tested count the variations used.
 	Trained, Tested int
 }
@@ -254,8 +254,8 @@ func Learn(a, b []Rhythm, seed uint64) (*Listener, error) {
 		}
 		v := vary(src[(i/2)%len(src)], r)
 		probes = append(probes, l.tank.respond(v))
-		last = append(last, []float64{1}) // a tap happened; that is all it knows
-		g := make([]float64, MaxTaps-1)   // newest gap first
+		last = append(last, []float64{v[len(v)-1]})
+		g := make([]float64, MaxTaps-1) // newest gap first
 		for j := range v {
 			g[j] = v[len(v)-1-j]
 		}
@@ -265,7 +265,7 @@ func Learn(a, b []Rhythm, seed uint64) (*Listener, error) {
 	if l.readout, l.scale, l.Accuracy, err = classify(probes[:train], probes[train:]); err != nil {
 		return nil, err
 	}
-	if _, _, l.JustLastTap, err = classify(last[:train], last[train:]); err != nil {
+	if _, _, l.LastGap, err = classify(last[:train], last[train:]); err != nil {
 		return nil, err
 	}
 	if _, _, l.GapList, err = classify(gaps[:train], gaps[train:]); err != nil {

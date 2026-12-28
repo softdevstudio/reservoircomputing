@@ -216,6 +216,9 @@ func TestDamagedModelFiles(t *testing.T) {
 		"no readout":       strings.Replace(good, `"readout"`, `"nothing"`, 1),
 		"backwards rows":   strings.Replace(good, `"rowStart":[0,`, `"rowStart":[0,99999,`, 1),
 		"zero scale":       strings.Replace(good, `"scale":[`, `"scale":[0,`, 1),
+		"a null weight":    strings.Replace(good, `"win":[`, `"win":[null,`, 1),
+		"no horizon":       strings.Replace(good, `"horizon"`, `"horizonn"`, 1),
+		"no squares":       strings.Replace(good, `"squares"`, `"square"`, 1),
 		"trailing garbage": good + "x",
 	} {
 		if bad == good {
@@ -336,7 +339,7 @@ func TestLorenzFreeRun(t *testing.T) {
 			break
 		}
 	}
-	toTimes := func(n int) float64 { return float64(n) * signals.LorenzStep * signals.LorenzExponent }
+	toTimes := func(n float64) float64 { return n * signals.LorenzStep * signals.LorenzExponent }
 	m := toTimes(Median(got))
 	t.Logf("reservoir %v median %.2f Lyapunov times, linear %v median %.2f", got, m, lin, toTimes(Median(lin)))
 	if m < 4 && !testing.Short() {

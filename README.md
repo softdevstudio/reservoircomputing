@@ -58,8 +58,8 @@ isn't there, and on noisy or simple series the linear model is hard to beat.
 ## Results
 
 All of these are in [test/results](test/results/results.md): median, lowest and
-highest over 20 seeds, always next to a linear model whose own settings were chosen
-the same way.
+highest over 20 seeds, next to a linear model. The notes there say how the settings
+were chosen.
 
 ## How it's checked
 

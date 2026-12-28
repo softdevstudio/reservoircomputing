@@ -228,8 +228,8 @@ site:
 - [x] 2B `bucket.html`. The visitor taps rhythm A a few times, then rhythm B.
   The engine makes timing variations of those taps, trains the readout, then
   names each new rhythm the visitor taps. Water drawn live with the probes
-  visible. Compared with a linear model that sees only the latest tap and no
-  history, and the page says that is the comparison. Ready-made rhythms for
+  visible. Compared with a linear model that knows only the last gap, and with
+  one handed every gap. Ready-made rhythms for
   people who don't want to tap.
 - [x] 2C `inside.html`. About 50 units drawn as a network, activity shown
   live. One slider for spectral radius with the zones "forgets", "useful" and
@@ -244,8 +244,8 @@ site:
   `dist/demos` is ready for the site and this file says so.
 
 **Phase 3, launch**
-- [ ] 3A Independent review of the engine and demos, fixes, fresh recording.
-- [ ] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
+- [x] 3A Independent review of the engine and demos, fixes, fresh recording.
+- [x] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
   and Windows archives, `demos.zip` and SHA256SUMS. Archive names carry no
   version. Done when: a downloaded binary runs and `demos.zip` opens.
 - [ ] 3C The site: clear the ukue content, copy the demos into
@@ -279,6 +279,11 @@ None yet.
 ## Done
 
 - 2026-12-28, Claude: plan, specs and phase 1 (engine, tool, checks, results).
+- 2026-12-28: independent review (3A) with 12 findings, all fixed with tests. The
+  biggest: the bucket's rival knew nothing at all (now it knows the last gap, and
+  the rhythms end on the same gap); "chaotic" now means that a tiny difference
+  grows, with "split" for copies that are calm but stay apart; blank lines in a CSV
+  file are an error; the verdict can say that neither model works.
 - 2026-12-28, Claude: phase 2 (demos) plus demo 4. `test/browser/check.py` drives
   every page in Chromium at 1280 and 360 px and runs in CI. It also proves that a
   model downloaded from the page gives the same answers in the command-line tool

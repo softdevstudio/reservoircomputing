@@ -138,6 +138,11 @@ func (m *Model) Run(inputs [][]float64) ([][]float64, error) {
 	out := make([][]float64, len(inputs))
 	for i, u := range inputs {
 		out[i] = r.Step(u)
+		for _, v := range out[i] {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return nil, fmt.Errorf("the model's answer for row %d isn't a number; the model or the data is far out of range", i+1)
+			}
+		}
 	}
 	return out, nil
 }
@@ -227,6 +232,9 @@ func Load(rd io.Reader) (*Model, error) {
 	if head.Format != Format {
 		return nil, fmt.Errorf("not a %s file (format is %q)", Format, head.Format)
 	}
+	if err := complete(data); err != nil {
+		return nil, fmt.Errorf("damaged model file: %w", err)
+	}
 	var f modelFile
 	dec := json.NewDecoder(bytes.NewReader(data))
 	if err := dec.Decode(&f); err != nil {
@@ -237,6 +245,54 @@ func Load(rd io.Reader) (*Model, error) {
 	}
 	return &Model{Net: &Network{Config: f.Settings, W: f.W, Win: f.Win, B: f.B}, Readout: f.Readout,
 		In: f.InputScaling, Out: f.OutputScale, InputNames: f.InputNames, OutputNames: f.OutputNames, Horizon: f.Horizon}, nil
+}
+
+// complete checks that no field is missing and that nothing is null. The JSON
+// package would quietly read both as 0.
+func complete(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	for {
+		t, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if t == nil {
+			return errors.New("it holds a null where a value belongs")
+		}
+	}
+	var want, got struct {
+		All      map[string]json.RawMessage
+		Settings map[string]json.RawMessage
+	}
+	empty, err := json.Marshal(modelFile{})
+	if err != nil {
+		return err
+	}
+	for _, p := range []struct {
+		data []byte
+		into *map[string]json.RawMessage
+	}{{empty, &want.All}, {data, &got.All}} {
+		if err := json.Unmarshal(p.data, p.into); err != nil {
+			return err
+		}
+	}
+	if err := errors.Join(json.Unmarshal(want.All["settings"], &want.Settings), json.Unmarshal(got.All["settings"], &got.Settings)); err != nil {
+		return errors.New("the settings are missing or unreadable")
+	}
+	for k := range want.All {
+		if _, ok := got.All[k]; !ok {
+			return fmt.Errorf("%q is missing", k)
+		}
+	}
+	for k := range want.Settings {
+		if _, ok := got.Settings[k]; !ok {
+			return fmt.Errorf("the setting %q is missing", k)
+		}
+	}
+	return nil
 }
 
 func (f *modelFile) check() error {

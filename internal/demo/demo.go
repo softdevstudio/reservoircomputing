@@ -111,7 +111,7 @@ func (s *Session) learn(a struct {
 		return nil, err
 	}
 	s.listener = l
-	return map[string]any{"accuracy": l.Accuracy, "lastTap": l.JustLastTap, "gapList": l.GapList,
+	return map[string]any{"accuracy": l.Accuracy, "lastGap": l.LastGap, "gapList": l.GapList,
 		"trained": l.Trained, "tested": l.Tested}, nil
 }
 
@@ -182,6 +182,33 @@ func (w *twin) distance() float64 {
 	return math.Sqrt(d / float64(len(w.x)))
 }
 
+// growth follows a tiny difference between two copies and returns its average
+// growth rate per step. It uses up the twin.
+func (w *twin) growth() float64 {
+	const tiny, steps = 1e-7, 3000
+	sum, r := 0.0, reservoir.NewRNG(3)
+	for i := range w.x {
+		w.y[i] = w.x[i] + r.Uniform(tiny)
+	}
+	from := w.distance()
+	for t := 0; t < steps; t++ {
+		w.step()
+		d := w.distance()
+		if d < 1e-300 {
+			return -1 // gone completely
+		}
+		sum += math.Log(d / from)
+		for i := range w.x {
+			w.y[i] = w.x[i] + (w.y[i]-w.x[i])*tiny/d
+		}
+		from = w.distance()
+		if from == 0 {
+			return -1
+		}
+	}
+	return sum / steps
+}
+
 func (s *Session) twinNew(a twinArg) (any, error) {
 	if a.Units > 200 {
 		return nil, errors.New("too many units to draw")
@@ -221,7 +248,8 @@ type SweepPoint struct {
 	Radius   float64 `json:"radius"`
 	Memory   float64 `json:"memory"`   // steps of input it can recall
 	Distance float64 `json:"distance"` // between the two copies after 1500 steps
-	Zone     string  `json:"zone"`     // forgets, useful or chaotic
+	Growth   float64 `json:"growth"`   // of a tiny difference, per step; above 0 is chaos
+	Zone     string  `json:"zone"`     // forgets, useful, split or chaotic
 }
 
 // MeetLimit is the distance below which the two copies count as having met.
@@ -251,12 +279,14 @@ func (s *Session) sweep(a struct {
 			return nil, err
 		}
 		best = math.Max(best, mc)
-		ps = append(ps, SweepPoint{Radius: r, Memory: mc, Distance: w.distance()})
+		ps = append(ps, SweepPoint{Radius: r, Memory: mc, Distance: w.distance(), Growth: w.growth()})
 	}
 	for i := range ps {
 		switch p := &ps[i]; {
-		case p.Distance > MeetLimit:
+		case p.Growth > 0.002:
 			p.Zone = "chaotic"
+		case p.Distance > MeetLimit:
+			p.Zone = "split" // calm, but each copy keeps to its own state
 		case p.Memory >= 0.8*best:
 			p.Zone = "useful"
 		default:
@@ -324,7 +354,7 @@ func (s *Session) columns(a struct{ CSV string }) (any, error) {
 	if rows > MaxRows {
 		return nil, fmt.Errorf("%d rows is more than the %d this page takes; the command-line tool has no such limit", rows, MaxRows)
 	}
-	return map[string]any{"columns": numeric, "rows": rows}, nil
+	return map[string]any{"columns": numeric, "rows": rows, "note": t.Note}, nil
 }
 
 func (s *Session) train(a struct {
@@ -343,6 +373,12 @@ func (s *Session) train(a struct {
 	}
 	if a.Horizon < 1 {
 		return nil, errors.New("the horizon must be at least one row")
+	}
+	if a.Inputs, err = reservoir.CleanNames(a.Inputs); err != nil {
+		return nil, err
+	}
+	if a.Target, err = reservoir.CleanNames(a.Target); err != nil {
+		return nil, err
 	}
 	x, err := t.Numbers(a.Inputs)
 	if err != nil {
