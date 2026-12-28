@@ -1,4 +1,4 @@
-# ReservoirComputing
+# Reservoir Computing
 
 A small reservoir computing engine in Go, with a command-line tool and demos that
 run in your browser. See how it works, train one, take the trained model with you.

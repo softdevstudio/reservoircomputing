@@ -1,4 +1,4 @@
-# ReservoirComputing: where the next session starts
+# Reservoir Computing: where the next session starts
 
 Single source of truth for every agent on this repo. Read it all before
 working. The plan, the specs, the state and the to-do list live here; there
@@ -269,16 +269,19 @@ checks. The macOS job never started: GitHub had no arm64 Mac free, twice in a
 row ("The job was not acquired by Runner"). The first code commit did pass on
 macOS. Nothing has been released yet.
 
-Claude reruns the job on 2026-12-28 at 15:20 Israel time (owner's go).
+The rename to "Reservoir Computing" went to main after that, so its own CI run is
+now the one to release from: don't rerun 52260631791. If its macOS job gets no
+machine either, Claude reruns it on 2026-12-28 at 15:20 Israel time (owner's go).
 
-Options: rerun the failed job of that run later
-(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/52260631791/rerun-failed-jobs`),
+Options: rerun the failed job of the newest run later
+(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/RUN/rerun-failed-jobs`),
 or move the macOS jobs in ci.yml and release.yml to Intel Macs (`macos-15-intel`),
 which drops the Apple silicon smoke test. Once CI is green the release workflow
 runs by itself. Then check the files and run a downloaded binary.
 
 **3C, site:** built, checked and pushed. Hosting is Netlify (`netlify.toml` in
-the site repo). It isn't live until the owner connects the repo and the domain there.
+the site repo). Live since 2026-12-28. The site's name is
+"Reservoir Computing", two words, without .com (owner's decision).
 Contact address: info@marketresearchmedia.com. The download links need the release.
 
 Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared

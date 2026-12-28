@@ -1,6 +1,6 @@
 # Third-party licenses
 
-ReservoirComputing is written in Go and uses only the Go standard library. The `reservoir`
+Reservoir Computing is written in Go and uses only the Go standard library. The `reservoir`
 binaries contain the Go runtime and standard library, which are distributed
 under this license:
 

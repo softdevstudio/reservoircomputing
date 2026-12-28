@@ -164,6 +164,6 @@ jobs:
             gh release upload "v$v" dist/* --clobber > out.txt 2>&1 || fail "gh release upload failed"
           else
             gh release create "v$v" dist/* --target "${{ needs.plan.outputs.sha }}" \
-              --title "ReservoirComputing v$v" --notes-file notes.md > out.txt 2>&1 || fail "gh release create failed"
+              --title "Reservoir Computing v$v" --notes-file notes.md > out.txt 2>&1 || fail "gh release create failed"
           fi
           cat out.txt
