@@ -1,0 +1,9 @@
+reservoir demand demand 24 300,0.6452,0.5085,1.1802
+linear(50),0.6839
+repeat,0.7071
+reservoir demand,tomorrow_off demand 24 300,0.4675,0.4170,0.5161
+linear(50),0.4496
+repeat,0.7071
+reservoir demand,tomorrow_off,tomorrow_temp demand 24 300,0.3582,0.3359,0.3937
+linear(50),0.4476
+repeat,0.7071

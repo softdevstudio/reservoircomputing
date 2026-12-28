@@ -1,0 +1,6 @@
+reservoir Sunspots Sunspots 1 200,0.3498,0.3416,0.5276
+linear(50),0.3317
+repeat,0.3655
+reservoir Sunspots Sunspots 12 200,0.6478,0.5231,1.2872
+linear(50),0.5750
+repeat,0.7428

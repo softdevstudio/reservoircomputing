@@ -1,0 +1,10 @@
+measure,model,ranked right,early caught,normal flagged
+average,linear,0.8010,0.4404,0.0014
+average,reservoir median,0.9962,0.8606,0.0064
+average,reservoir lowest,0.9391,0.5558,0.0007
+average,reservoir highest,0.9988,0.9769,0.0242
+peak,linear,0.3300,0.0308,0.0761
+peak,reservoir median,0.9862,0.7875,0.0064
+peak,reservoir lowest,0.8082,0.1192,0.0000
+peak,reservoir highest,0.9974,0.9846,0.0299
+gap under 80% of usual,rule,,0.8846,0.0021

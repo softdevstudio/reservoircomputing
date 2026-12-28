@@ -76,7 +76,8 @@ water, only the part that reads the ripples.
     cmd/wasm/         WebAssembly bridge (build tag js && wasm)
     internal/demo/    what the pages call, testable without a browser
     demos/            page sources: HTML, CSS, JavaScript
-    scripts/          record-results.sh, build-demos.sh, check-version.sh
+    scripts/          record-results.sh, build-demos.sh, check-version.sh,
+                      experiments/ (the runs behind the posts)
     docs/             model-format.md, cli.md
     test/crosscheck/  Python scripts for the outside checks
     test/results/     recorded output
@@ -245,10 +246,10 @@ site:
 
 **Phase 3, launch**
 - [x] 3A Independent review of the engine and demos, fixes, fresh recording.
-- [ ] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
+- [x] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
   and Windows archives, `demos.zip` and SHA256SUMS. Archive names carry no
   version. Done when: a downloaded binary runs and `demos.zip` opens.
-- [ ] 3C The site: clear the ukue content, copy the demos into
+- [x] 3C The site: clear the ukue content, copy the demos into
   `static/demos`, pages, posts, launch.
 
 **Phase 4, version 0.2**
@@ -263,23 +264,13 @@ site:
 
 ## In progress
 
-**3B, release 0.1.0: building.** CI run 52268673109 (a31e22a) is green everywhere,
-macOS included. It started Release run 52270019278 by itself: Linux, Windows and
-the demos are built, the two macOS builds were waiting for a GitHub machine at
-11:55 Israel time on 2026-12-28. Nothing is published until they finish. If they
-fail with "not acquired by Runner", rerun only the failed jobs of that run
-(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/52270019278/rerun-failed-jobs`).
-If that fails too, the option is Intel Macs (`macos-15-intel`), which needs the
-owner's go. Then check the files and run a downloaded binary.
+Nothing. Next is phase 4 (4A2 microphone, 4B C header), only at the owner's word.
 
-**3C, site:** built, checked and pushed. Hosting is Netlify (`netlify.toml` in
-the site repo). Live since 2026-12-28. The site's name is
-"Reservoir Computing", two words, without .com (owner's decision).
-Contact address: info@marketresearchmedia.com. The download links need the release.
-On 2026-12-28 the Netlify badge was switched off, the site was verified in Google
-Search Console with its sitemap, and it was added to syndicator.net,
-softdevstudio.com and the publishing plan. More posts are proposed to the owner; he
-picks which.
+Site notes: hosting is Netlify, badge off, Search Console verified. The site's name
+is "Reservoir Computing", two words, without .com (owner's decision). Contact:
+info@marketresearchmedia.com. Posts credit their sources: name the authors and link
+the paper or dataset (owner, 2026-12-28). Numbers in posts come from `test/results`;
+those for the settings, failure and real-data posts from `scripts/experiments`.
 
 Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared
 the rhythms (95% right against 99%). `scripts/test-wasm.sh` trims the environment,
@@ -303,3 +294,5 @@ None yet.
   every page in Chromium at 1280 and 360 px and runs in CI. It also proves that a
   model downloaded from the page gives the same answers in the command-line tool
   and in plain Python.
+- 2026-12-28, Claude: 0.1.0 released (all checksums match, the Linux binary trains a
+  model, demos.zip opens). Site live with 19 posts.

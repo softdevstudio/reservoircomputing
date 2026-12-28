@@ -1,0 +1,32 @@
+dice reservoir,1.0015,0.9992,1.0220
+dice linear,1.0014,0.9992,1.0068
+recall 10 back reservoir,0.0357,0.0244,0.0493
+recall 10 back linear,0.0000,0.0000,0.0000
+recall 20 back reservoir,0.3613,0.2564,0.5423
+recall 20 back linear,0.0000,0.0000,0.0000
+recall 40 back reservoir,0.9476,0.9099,0.9678
+recall 40 back linear,0.0000,0.0000,0.0000
+recall 80 back reservoir,0.9786,0.9564,0.9933
+recall 80 back linear,1.0013,0.9996,1.0080
+shift 0 reservoir,0.0004,0.0003,0.0005
+shift 0 linear,0.3370,0.3204,0.3522
+shift 0.05 reservoir,0.5739,0.4823,0.8276
+shift 0.05 linear,0.4366,0.4178,0.4556
+shift 0.1 reservoir,1.1396,0.9436,1.6092
+shift 0.1 linear,0.6494,0.6254,0.6766
+shift 0.2 reservoir,2.2008,1.6278,3.0644
+shift 0.2 linear,1.1577,1.1168,1.2074
+shift 0.5 reservoir,4.8360,3.1091,6.1065
+shift 0.5 linear,2.7896,2.6909,2.9080
+mackey20 rows 150 reservoir,0.0616,0.0288,0.0802
+mackey20 rows 150 linear,0.5379,0.5081,0.5897
+mackey20 rows 200 reservoir,0.0289,0.0148,0.0833
+mackey20 rows 200 linear,0.5666,0.5282,0.6051
+mackey20 rows 300 reservoir,0.0107,0.0038,0.0252
+mackey20 rows 300 linear,0.4955,0.4403,0.5556
+mackey20 rows 500 reservoir,0.0033,0.0018,0.0069
+mackey20 rows 500 linear,0.4637,0.4342,0.5530
+mackey20 rows 1000 reservoir,0.0011,0.0007,0.0027
+mackey20 rows 1000 linear,0.4521,0.4364,0.4820
+mackey20 rows 3000 reservoir,0.0007,0.0006,0.0009
+mackey20 rows 3000 linear,0.4554,0.4305,0.4667
