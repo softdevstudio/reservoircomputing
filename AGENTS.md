@@ -3,16 +3,13 @@
 Read CLAUDE.md first, all of it. It is the single source of truth for the
 plan, the specs, the state and the to-do list.
 
-Who does what: Claude plans, ChatGPT/Codex writes the code in this repo,
-Claude builds the site in photozeitgeist/reservoircomputing.com. Don't edit
-the site repo from here.
+Claude does the work on this repo and on the site repo. If you are picking it
+up instead, start from "In progress" in CLAUDE.md.
 
 The rules that matter most:
 
 - `git pull` before you start. Work on main. No side branches, no pull
   requests to yourself.
-- One assignment per session. Finish it, get CI green, tick it in
-  CLAUDE.md, stop. The owner starts the next one with "next assignment".
 - Before writing code, push an "In progress" section to CLAUDE.md: what and
   why, design choices, steps done and remaining, where to resume. Update it
   after each finished step. CLAUDE.md-only commits carry `[skip ci]`.

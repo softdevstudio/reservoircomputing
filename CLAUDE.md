@@ -11,11 +11,11 @@ is no separate roadmap file.
 
 ## Who does what
 
-- **Claude** plans, keeps the specs below current and builds the site.
-- **ChatGPT/Codex** writes everything in this repo: engine, command-line
-  tool, demos, tests, CI, releases, README and reference docs.
-- **The owner** approves, says "next assignment" and connects the domain.
-  He never publishes releases and doesn't run builds.
+- **Claude** does everything: engine, demos, tests, CI, releases and the
+  site (owner's decision, 2026-12-28).
+- **ChatGPT/Codex** can still pick up from this file if Claude is unavailable.
+- **The owner** approves and connects the domain. He never publishes releases
+  and doesn't run builds.
 
 What passes from code to site is one folder, `dist/demos` (see "Demo
 package"), plus the numbers in `test/results`.
@@ -39,7 +39,7 @@ water, only the part that reads the ripples.
 1. `git pull` first. Read "In progress" to see where to resume.
 2. Run `go test ./...`. If it fails before you changed anything, that is the
    first job.
-3. One assignment per session. Before code, push an "In progress" section
+3. Before code, push an "In progress" section
    (what and why, design choices, steps with [x]/[ ], where to resume), and
    update it with every finished step. CLAUDE.md-only commits carry
    `[skip ci]`.
@@ -49,7 +49,7 @@ water, only the part that reads the ripples.
    options under "In progress", push, stop. Never loosen a test to pass.
 6. Read the real error before any fix or rerun. Two fix rounds or 15 minutes
    on one failure is the limit.
-7. If a spec here is wrong, say so under "Questions for Claude" and pick the
+7. If a spec here is wrong, say so under "Open questions" and pick the
    safest reading. Don't quietly build something else.
 
 ## Code rules
@@ -174,8 +174,7 @@ blow up. Errors go to standard error with exit code 1, bad usage with 2.
   `#1F3A5F`, accent `#0E7C86`, muted `#5F6B7A`, lines `#DCE3EA`, panel
   `#F4F7FA`, white background, 12 px corners, system sans-serif font. No
   gradients, no logo.
-- Each page links to `/` and to the other demos. Claude writes the final page
-  copy if the owner wants it changed.
+- Each page links to `/` and to the other demos.
 
 ## Targets
 
@@ -241,30 +240,31 @@ site:
   lasted. A new seed button, and the visitor's best and median so far.
 - [ ] 2E Browser check of all pages at 360 px and desktop width, keyboard use,
   no outside requests, console clean. Update `test/results`. Done when:
-  `dist/demos` is ready for Claude and this file says so.
+  `dist/demos` is ready for the site and this file says so.
 
 **Phase 3, launch**
 - [ ] 3A Independent review of the engine and demos, fixes, fresh recording.
 - [ ] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
   and Windows archives, `demos.zip` and SHA256SUMS. Archive names carry no
   version. Done when: a downloaded binary runs and `demos.zip` opens.
-- [ ] 3C (Claude) The site: clear the ukue content, copy the demos into
+- [ ] 3C The site: clear the ukue content, copy the demos into
   `static/demos`, pages, posts, launch.
 
 **Phase 4, version 0.2**
 - [ ] 4A Demo 4, your data: CSV or microphone, train locally, flag anomalies,
   download the model
 - [ ] 4B Export as a C header for microcontrollers
-- [ ] 4C (Claude) Site update
+- [ ] 4C Site update
 
 **Phase 5**
-- [ ] 5A (Claude) softdevstudio.com listing, posts on hardware news
+- [ ] 5A softdevstudio.com listing, posts on hardware news
 
 ## In progress
 
-Nothing. Next: 1A (ChatGPT/Codex).
+Claude, 2026-12-28: phases 1 to 3 in order, pushed step by step. Resume at the
+first unticked item in the plan.
 
-## Questions for Claude
+## Open questions
 
 None yet.
 
