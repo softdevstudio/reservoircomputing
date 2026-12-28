@@ -269,14 +269,17 @@ checks. The macOS job never started: GitHub had no arm64 Mac free, twice in a
 row ("The job was not acquired by Runner"). The first code commit did pass on
 macOS. Nothing has been released yet.
 
+Claude reruns the job on 2026-12-28 at 15:20 Israel time (owner's go).
+
 Options: rerun the failed job of that run later
 (`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/52260631791/rerun-failed-jobs`),
 or move the macOS jobs in ci.yml and release.yml to Intel Macs (`macos-15-intel`),
 which drops the Apple silicon smoke test. Once CI is green the release workflow
 runs by itself. Then check the files and run a downloaded binary.
 
-**3C, site:** built, checked and pushed. It isn't live until the owner connects
-Cloudflare Pages and the domain. The download links need the release.
+**3C, site:** built, checked and pushed. Hosting is Netlify (`netlify.toml` in
+the site repo). It isn't live until the owner connects the repo and the domain there.
+Contact address: info@marketresearchmedia.com. The download links need the release.
 
 Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared
 the rhythms (95% right against 99%). `scripts/test-wasm.sh` trims the environment,
