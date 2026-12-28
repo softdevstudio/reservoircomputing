@@ -263,26 +263,23 @@ site:
 
 ## In progress
 
-**3B, release 0.1.0: blocked by GitHub, not by the code.** CI run 52260631791 on
-the release commit is green on Linux, Windows, WebAssembly and the browser
-checks. The macOS job never started: GitHub had no arm64 Mac free, twice in a
-row ("The job was not acquired by Runner"). The first code commit did pass on
-macOS. Nothing has been released yet.
-
-The rename to "Reservoir Computing" went to main after that, so its own CI run is
-now the one to release from: don't rerun 52260631791. If its macOS job gets no
-machine either, Claude reruns it on 2026-12-28 at 15:20 Israel time (owner's go).
-
-Options: rerun the failed job of the newest run later
-(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/RUN/rerun-failed-jobs`),
-or move the macOS jobs in ci.yml and release.yml to Intel Macs (`macos-15-intel`),
-which drops the Apple silicon smoke test. Once CI is green the release workflow
-runs by itself. Then check the files and run a downloaded binary.
+**3B, release 0.1.0: building.** CI run 52268673109 (a31e22a) is green everywhere,
+macOS included. It started Release run 52270019278 by itself: Linux, Windows and
+the demos are built, the two macOS builds were waiting for a GitHub machine at
+11:55 Israel time on 2026-12-28. Nothing is published until they finish. If they
+fail with "not acquired by Runner", rerun only the failed jobs of that run
+(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/52270019278/rerun-failed-jobs`).
+If that fails too, the option is Intel Macs (`macos-15-intel`), which needs the
+owner's go. Then check the files and run a downloaded binary.
 
 **3C, site:** built, checked and pushed. Hosting is Netlify (`netlify.toml` in
 the site repo). Live since 2026-12-28. The site's name is
 "Reservoir Computing", two words, without .com (owner's decision).
 Contact address: info@marketresearchmedia.com. The download links need the release.
+On 2026-12-28 the Netlify badge was switched off, the site was verified in Google
+Search Console with its sitemap, and it was added to syndicator.net,
+softdevstudio.com and the publishing plan. More posts are proposed to the owner; he
+picks which.
 
 Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared
 the rhythms (95% right against 99%). `scripts/test-wasm.sh` trims the environment,
