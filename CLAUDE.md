@@ -1,60 +1,273 @@
-# ReservoirComputing: where to start
+# ReservoirComputing: where the next session starts
 
-This file is the one place that says what is done and what comes next. Read it first, pull before working (ChatGPT/Codex and Claude both push here), and update it after every step with finished code. Commits that change only this file carry `[skip ci]`.
+Single source of truth for every agent on this repo. Read it all before
+working. The plan, the specs, the state and the to-do list live here; there
+is no separate roadmap file.
+
+- Code: github.com/softdevstudio/reservoircomputing (this repo), Apache 2.0
+- Site: github.com/photozeitgeist/reservoircomputing.com (Hugo, Launch theme)
+- Pattern to copy for CI, releases and version checks:
+  github.com/softdevstudio/oqft
+
+## Who does what
+
+- **Claude** plans, keeps the specs below current and builds the site.
+- **ChatGPT/Codex** writes everything in this repo: engine, command-line
+  tool, demos, tests, CI, releases, README and reference docs.
+- **The owner** approves, says "next assignment" and connects the domain.
+  He never publishes releases and doesn't run builds.
+
+What passes from code to site is one folder, `dist/demos` (see "Demo
+package"), plus the numbers in `test/results`.
 
 ## What this is
 
-A small reservoir computing engine in Go, with a command-line tool. The site, reservoircomputing.com (repo `photozeitgeist/reservoircomputing.com`), explains the idea and runs the same engine in the browser.
+A small reservoir computing engine in Go with a command-line tool named
+`reservoir`. The site explains the idea and runs the same engine in the
+browser.
 
-The promise: **see how it works, train one in your browser, take the trained model with you.** So the test that matters most is that a saved model gives the same answers somewhere else.
+The promise: **see how it works, train one in your browser, take the trained
+model with you.** So the test that matters most is that a saved model gives
+the same answers somewhere else.
 
-The explanatory picture, used on every page and in every demo, is a bucket of water. Drop pebbles in and the ripples hold a short memory of what landed and when. You never train the water, only the part that reads the ripples.
+The picture used everywhere is a bucket of water. Drop pebbles in and the
+ripples hold a short memory of what landed and when. You never train the
+water, only the part that reads the ripples.
 
-## Rules
+## Handoff rules
 
-- Go, standard library only. Apache 2.0.
-- One engine. The browser demos run this code compiled to WebAssembly, never a second version in JavaScript.
-- Every demo and every recorded result sits next to a plain linear model on the same task. When the linear model wins, say so.
-- Every number on the site comes from `test/results`, written by a script.
-- Private by design: demo data never leaves the browser.
-- Read the real error before any fix or rerun. Two failed attempts or 15 minutes without a known cause: stop and report.
-- `main` is the default branch. No side branches left behind.
+1. `git pull` first. Read "In progress" to see where to resume.
+2. Run `go test ./...`. If it fails before you changed anything, that is the
+   first job.
+3. One assignment per session. Before code, push an "In progress" section
+   (what and why, design choices, steps with [x]/[ ], where to resume), and
+   update it with every finished step. CLAUDE.md-only commits carry
+   `[skip ci]`.
+4. An assignment is done when its "Done when" line is true and CI is green.
+   Tick it, add two or three lines under "Done", clear "In progress", stop.
+5. Blocked, or a target can't be met: write what you measured and the
+   options under "In progress", push, stop. Never loosen a test to pass.
+6. Read the real error before any fix or rerun. Two fix rounds or 15 minutes
+   on one failure is the limit.
+7. If a spec here is wrong, say so under "Questions for Claude" and pick the
+   safest reading. Don't quietly build something else.
+
+## Code rules
+
+- Go standard library only. `go 1.24` in go.mod. Module path
+  `github.com/softdevstudio/reservoircomputing`.
+- `gofmt -l .`, `go vet ./...`, `go test -race ./...` before every push.
+- Every operation has a test. Every input that comes from outside (CSV, model
+  file, flags, values from the page) is validated and returns an error, never
+  a panic.
+- Every recorded result and every demo sits next to a plain linear model on
+  the same task. When the linear model wins, it is shown winning.
+- `VERSION`, `const Version` and `CHANGELOG.md` must agree; CI checks it.
+  Stay at 0.0.0 until assignment 3B. 0.0.0 is never released.
+- No product claims about beating neural networks, and nothing about domain
+  names, in any file.
+
+## Layout
+
+    reservoir/        the engine: network, training, model file, baseline
+    signals/          test signals: Mackey-Glass, Lorenz, NARMA10, sines
+    tank/             the simulated water tank
+    cmd/reservoir/    command-line tool
+    cmd/wasm/         WebAssembly bridge (build tag js && wasm)
+    demos/            page sources: HTML, CSS, JavaScript
+    scripts/          record-results.sh, build-demos.sh, check-version.sh
+    docs/             model-format.md, cli.md
+    test/crosscheck/  Python scripts for the outside checks
+    test/results/     recorded output
+
+## Specs
+
+### Network
+
+- State update: `x = (1-a)*x + a*tanh(Win*u + W*x + b)`. `a` is the leak
+  rate, in (0, 1].
+- `W` is sparse (stored by row), entries uniform in [-1, 1], kept with
+  probability `Density`, then scaled to the requested spectral radius. `Win`
+  is uniform in [-InputScale, InputScale], `b` in [-Bias, Bias].
+- Settings: Inputs, Outputs, Units (1 to 2000), SpectralRadius (0 to 5, so
+  the demo can reach chaos), LeakRate, InputScale, Density, Bias, Seed, Ridge,
+  Washout, PassInput, Squares.
+- Use a generator written in this repo (for example splitmix64 seeding
+  xoshiro256**), not `math/rand`, so a seed gives the same weights on every
+  platform and Go version.
+- Spectral radius: plain power iteration fails, since the largest eigenvalues
+  are usually a complex pair. Use the long-run growth rate of `W^k v` between
+  two late steps, renormalising as you go, and check it against known
+  matrices, including a rotation. Handle a zero or nilpotent `W` with an
+  error.
+- Wrap products as `float64(a*b) + c` in the update loop. Go may otherwise
+  fuse them on arm64, and results would differ between machines.
+
+### Readout
+
+- Ridge regression on centred features, solved by Cholesky. The intercept is
+  not penalised. Accumulate `X'X` and `X'Y` as data streams in, so training
+  doesn't store every state.
+- Features are the states, plus the squared states when `Squares` is on, plus
+  the raw input when `PassInput` is on.
+- Inputs and outputs are normalised (mean, standard deviation); the values are
+  stored in the model. A constant column gets a scale of 1.
+- Zero washout is legal. Too few rows, NaN or infinite values are errors.
+
+### Linear baseline
+
+Ridge on the last `k` input values, same targets, same split, same scoring.
+Choose `k` and the penalty on the last fifth of the training rows, never on
+the test rows. Give the reservoir's own settings the same treatment.
+
+### Model file
+
+JSON, `"format": "reservoir-model/1"`: settings, `W` as sparse rows, `Win`,
+`b`, readout weights, intercept, scaling, column names. It stores the weights
+themselves, so another language can run it without this library. Loading
+checks the format name, every dimension, every index and that all numbers are
+finite. Document each field in `docs/model-format.md`, with the update rule and
+a 30-line Python example that is also the crosscheck script.
+
+### Command-line tool
+
+    reservoir train data.csv --target col [--inputs a,b] [--horizon 1] -o model.json
+    reservoir run model.json data.csv
+    reservoir forecast model.json data.csv --steps 200
+    reservoir info model.json
+    reservoir version
+
+`train` holds out the last fifth, prints the error of the reservoir, the
+linear model and "repeat the last value", and says in plain words which one
+won. `run` and `forecast` write CSV to standard output. `forecast` needs a
+model whose outputs are its inputs, and stops with a message if the values
+blow up. Errors go to standard error with exit code 1, bad usage with 2.
+
+### Tank
+
+- A grid of about 40 by 40 cells, damped two-dimensional wave equation, walls
+  that reflect, average height held at zero. Check that the time step is
+  stable and that energy falls after a tap.
+- About 12 probes at fixed seeded positions read the water height.
+- This wave equation is linear. The tank gives memory, and that is all this
+  task needs. The page must not claim the water adds nonlinear power. The
+  small network in demo 2 is where nonlinearity is explained.
+
+### Demo package
+
+`scripts/build-demos.sh` writes `dist/demos`:
+
+    index.html  bucket.html  inside.html  chaos.html
+    shared.css  shared.js  wasm_exec.js  reservoir.wasm
+
+- Works from any subfolder: relative paths only. It will be served at
+  `/demos/` as plain static files.
+- No outside requests at all: no fonts, libraries, analytics or cookies.
+- The engine loads once per page and shows a plain message if WebAssembly is
+  missing or fails. Heavy work runs in a Web Worker so the page stays
+  responsive. Keep `reservoir.wasm` under 5 MB before compression.
+- Works at 360 px wide and by touch, mouse and keyboard. Respects "reduce
+  motion". Canvas drawings carry a text result beside them for screen readers.
+- Each page: one short sentence on what to do, the demo, the score next to the
+  linear model's score, then "What just happened" in under 120 words.
+- Look, matching the site: text `#2A3544`, headings `#17212E`, brand
+  `#1F3A5F`, accent `#0E7C86`, muted `#5F6B7A`, lines `#DCE3EA`, panel
+  `#F4F7FA`, white background, 12 px corners, system sans-serif font. No
+  gradients, no logo.
+- Each page links to `/` and to the other demos. Claude writes the final page
+  copy if the owner wants it changed.
+
+## Targets
+
+Claude tried the three tasks with a throwaway numpy script on 2026-12-28 to
+see that they work at all. These are a guide for you, never numbers for the
+site:
+
+- Free-running Lorenz, step 0.02, 5000 training steps, squared states on,
+  error threshold 0.4: 100 units lasted a median of about 6 Lyapunov times
+  over 12 seeds, 300 units about 7.5. A linear model on the last 10 values
+  lasted about 0.2.
+- Tank with 12 probes telling the gap pattern short-short-long from
+  long-short-short, 5% timing noise, 80 training examples: all 200 test
+  examples right.
+- NARMA10 can blow up for some input sequences. Detect it and redraw the
+  input with the next seed; report how often that happened.
 
 ## Plan
 
-Each lettered item is one assignment.
-
 **Phase 1, engine**
-- 1A Core: seeded random weights, sparse reservoir, leaky tanh update, ridge readout, scaling, JSON model file
-- 1B Signals, scoring and the linear baseline
-- 1C Command-line tool: `train`, `run`, `forecast`, `info`
-- 1D Tests: failure cases, a check against ReservoirPy, the model file run from Python, the engine under WebAssembly
-- 1E Recorded results, README, model format reference, CI on Linux and macOS
+- [ ] 1A Repo setup and core. License files, version files, CI on Linux and
+  macOS copied from the oqft pattern, then the network, spectral radius and
+  random generator. Done when: same seed gives the same weights in a golden
+  test; spectral radius is within 0.5% of known values; two different starting
+  states converge at radius 0.9 and stay apart at radius 3 with weak input.
+- [ ] 1B Training and the model file. Done when: the readout matches a
+  hand-solved case; save, load and run gives identical output; damaged,
+  truncated and wrong-size files each give a clear error.
+- [ ] 1C Signals, scoring and the linear baseline. Scores: normalised error,
+  memory capacity, and valid prediction time in Lyapunov times. Done when:
+  memory capacity never exceeds the number of units, and free-running Lorenz
+  reaches a median of at least 4 Lyapunov times over 12 seeds with 300 units.
+- [ ] 1D Command-line tool and `docs/cli.md`. Done when: every command has a
+  test that runs the built binary, including bad input.
+- [ ] 1E Outside checks. ReservoirPy given the same weights must produce the
+  same states to 1e-9 and the same predictions to 1e-6; a plain Python script
+  must run a saved model to 1e-9; the engine's tests must pass under
+  WebAssembly with Node. ReservoirPy and numpy are used by the check script
+  only. Commit its output as fixtures so `go test` needs no Python. Done when:
+  all three pass and the WebAssembly run is in CI.
+- [ ] 1F Recorded results and README. `scripts/record-results.sh` writes
+  Mackey-Glass, NARMA10, Lorenz and memory capacity, 20 seeds each, median and
+  range, with the linear model beside them, plus the machine and Go version.
+  The README is the manual. Done when: a second run gives the same scores.
 
-**Phase 2, demos 1 to 3**
-- 2A WebAssembly bridge and a shared page shell
-- 2B The bucket: two tapped rhythms in a simulated tank, a few probes, a trained readout
-- 2C Inside the reservoir: one slider from forgetful to useful to chaotic
-- 2D Predict chaos: train, then run alone; the score is how long it lasted
+**Phase 2, demos**
+- [ ] 2A WebAssembly bridge, worker, shared page and `build-demos.sh`. Done
+  when: a test page trains a model in the browser and a Node test shows the
+  same output as the command-line tool to 1e-9.
+- [ ] 2B `bucket.html`. The visitor taps rhythm A a few times, then rhythm B.
+  The engine makes timing variations of those taps, trains the readout, then
+  names each new rhythm the visitor taps. Water drawn live with the probes
+  visible. Compared with a linear model that sees only the latest tap and no
+  history, and the page says that is the comparison. Ready-made rhythms for
+  people who don't want to tap.
+- [ ] 2C `inside.html`. About 50 units drawn as a network, activity shown
+  live. One slider for spectral radius with the zones "forgets", "useful" and
+  "chaotic" taken from measurement, not fixed numbers. Two copies started from
+  different states run side by side, so the visitor sees them meet or drift
+  apart. A memory score updates with the slider.
+- [ ] 2D `chaos.html`. Train on Lorenz, press go, watch the reservoir run
+  alone next to the true path and the linear model. The score is how long each
+  lasted. A new seed button, and the visitor's best and median so far.
+- [ ] 2E Browser check of all pages at 360 px and desktop width, keyboard use,
+  no outside requests, console clean. Update `test/results`. Done when:
+  `dist/demos` is ready for Claude and this file says so.
 
 **Phase 3, launch**
-- 3A Site: remove all ukue content, set config values, add About, Quick Start, Demos, Reference and four posts (launch, explainer, testing, the name). Demos live in `static/demos`. The theme stays untouched.
-- 3B Independent review of the engine, fixes, fresh recording, then the automated release workflow and 0.1.0
+- [ ] 3A Independent review of the engine and demos, fixes, fresh recording.
+- [ ] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
+  and Windows archives, `demos.zip` and SHA256SUMS. Archive names carry no
+  version. Done when: a downloaded binary runs and `demos.zip` opens.
+- [ ] 3C (Claude) The site: clear the ukue content, copy the demos into
+  `static/demos`, pages, posts, launch.
 
 **Phase 4, version 0.2**
-- 4A Demo 4, your data: CSV or microphone, train locally, flag anomalies, download the model
-- 4B Export as a C header for microcontrollers
+- [ ] 4A Demo 4, your data: CSV or microphone, train locally, flag anomalies,
+  download the model
+- [ ] 4B Export as a C header for microcontrollers
+- [ ] 4C (Claude) Site update
 
 **Phase 5**
-- 5A softdevstudio.com listing, posts on hardware news
+- [ ] 5A (Claude) softdevstudio.com listing, posts on hardware news
 
 ## In progress
 
-Phase 1. Nothing finished yet. Next: 1A.
+Nothing. Next: 1A (ChatGPT/Codex).
 
-Design decisions:
-- Update rule: `x = (1-a)x + a*tanh(Win*u + W*x + b)`, the standard leaky echo state network.
-- Own random generator, so a seed gives the same reservoir on every platform and Go version.
-- Spectral radius from the long-run growth rate of `W^k v`. Plain power iteration fails here because the largest eigenvalues are usually a complex pair.
-- Readout: ridge regression on centred states, solved by Cholesky. The intercept is not penalised.
-- The model file stores the weights themselves, so another language can run it without this library.
+## Questions for Claude
+
+None yet.
+
+## Done
+
+- 2026-12-28, Claude: plan and specs. No code has been written yet.
