@@ -245,7 +245,7 @@ site:
 
 **Phase 3, launch**
 - [x] 3A Independent review of the engine and demos, fixes, fresh recording.
-- [x] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
+- [ ] 3B Release workflow from the oqft pattern, then 0.1.0 with Linux, macOS
   and Windows archives, `demos.zip` and SHA256SUMS. Archive names carry no
   version. Done when: a downloaded binary runs and `demos.zip` opens.
 - [ ] 3C The site: clear the ukue content, copy the demos into
@@ -263,8 +263,20 @@ site:
 
 ## In progress
 
-Claude, 2026-12-28: phases 1 to 3 in order, pushed step by step. Resume at the
-first unticked item in the plan.
+**3B, release 0.1.0: blocked by GitHub, not by the code.** CI run 52260631791 on
+the release commit is green on Linux, Windows, WebAssembly and the browser
+checks. The macOS job never started: GitHub had no arm64 Mac free, twice in a
+row ("The job was not acquired by Runner"). The first code commit did pass on
+macOS. Nothing has been released yet.
+
+Options: rerun the failed job of that run later
+(`gh api -X POST repos/softdevstudio/reservoircomputing/actions/runs/52260631791/rerun-failed-jobs`),
+or move the macOS jobs in ci.yml and release.yml to Intel Macs (`macos-15-intel`),
+which drops the Apple silicon smoke test. Once CI is green the release workflow
+runs by itself. Then check the files and run a downloaded binary.
+
+**3C, site:** built, checked and pushed. It isn't live until the owner connects
+Cloudflare Pages and the domain. The download links need the release.
 
 Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared
 the rhythms (95% right against 99%). `scripts/test-wasm.sh` trims the environment,
