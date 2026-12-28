@@ -1,0 +1,181 @@
+<!--The bucket|Teach a Bucket of Water Two Rhythms|Tap two rhythms into a simulated tank of water. A trained reader learns to tell them apart from the ripples alone.-->
+<p class="lead">Tap a rhythm on the water, or press the space bar. Three times for rhythm A, three times for B. Then see if the water can name what you tap.</p>
+<p id="problem" class="problem" role="alert" hidden></p>
+<div class="stage">
+<div>
+<canvas id="water" style="aspect-ratio:1;cursor:pointer;touch-action:manipulation" tabindex="0" role="button" aria-label="The water. Tap here, or press space, to drop a pebble."></canvas>
+<p class="note">The dots are 12 probes. They read the height of the water, and that is all the trained part ever sees.</p>
+</div>
+<div class="panel">
+<p class="say" id="say" role="status">Loading the engine.</p>
+<div class="row"><button id="ready">Use ready-made rhythms</button><button id="playA" class="quiet" disabled>Play A</button><button id="playB" class="quiet" disabled>Play B</button><button id="again" class="quiet">Start over</button></div>
+<canvas id="takes" style="height:210px;margin-top:16px" role="img" aria-label="Your rhythms, one line each"></canvas>
+<p class="note" id="guesses"></p>
+</div>
+</div>
+<div class="scores" id="scores" hidden>
+<div class="score us"><b id="sWater">&nbsp;</b><span>right from the ripples</span></div>
+<div class="score them"><b id="sLast">&nbsp;</b><span>right for a linear model that only knows the latest tap</span></div>
+<div class="score"><b id="sGaps">&nbsp;</b><span>right for a linear model handed the whole list of gaps</span></div>
+</div>
+<div class="after">
+<h2>What just happened</h2>
+<p>Every tap sends out ripples. By the last one, the surface still carries traces of the taps before it. So a single glance at the water, just after the last tap, says something about the whole rhythm.</p>
+<p>The water was never trained. The page made <span id="n1">240</span> variations of your taps and fitted 12 weights, one for each probe, then scored <span id="n2">400</span> new variations.</p>
+<p>A linear model can do this too if someone writes down every gap for it. The water spares you the list. It remembers by itself.</p>
+<p><a href="inside.html">Next: look inside a reservoir</a></p>
+</div>
+<script src="shared.js?v={{.Version}}"></script>
+<script>
+"use strict";
+const TAKES = 3, PAUSE = 1100; // a pause this long ends a rhythm
+const READY = { A: [300, 300, 600], B: [600, 300, 300] };
+let info, side, takes, learned, taps, timer, pending = 0, right, asked, busy = false, playing = 0, last = null;
+
+function say(s) { $("say").textContent = s; }
+function start() {
+  playing++;
+  side = "A"; takes = { A: [], B: [] }; learned = false; taps = []; right = asked = 0; last = null;
+  $("scores").hidden = true; $("playA").disabled = $("playB").disabled = true; $("ready").disabled = false; $("guesses").textContent = "";
+  say("Tap rhythm A. Take 1 of " + TAKES + ".");
+  drawTakes();
+}
+function drop() {
+  pending++;
+  taps.push(performance.now());
+  clearTimeout(timer);
+  timer = setTimeout(guard(ended), PAUSE);
+  drawTakes();
+}
+function tap() {
+  if (!info || busy) return;
+  playing++; // a visitor's tap stops a rhythm being played
+  if (taps.length >= info.maxTaps) return say("That's a long one. Pause a moment and it will be taken as it is.");
+  drop();
+}
+async function ended() {
+  const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+  taps = [];
+  if (gaps.length < 1) { drawTakes(); return say(learned ? "One tap isn't a rhythm. Try two or more." : "One tap isn't a rhythm. Tap rhythm " + side + " again, two taps or more."); }
+  if (gaps.some((g) => g < 60)) { drawTakes(); return say("Two of those taps were too close together. Try again."); }
+  if (learned) return name(gaps);
+  takes[side].push(gaps);
+  drawTakes();
+  if (takes[side].length < TAKES) return say("Good. Rhythm " + side + " again, take " + (takes[side].length + 1) + " of " + TAKES + ".");
+  if (side === "A") { side = "B"; return say("Now a different rhythm, B. Take 1 of " + TAKES + "."); }
+  await learn();
+}
+async function learn() {
+  busy = true; say("Learning.");
+  let r;
+  try { r = await engine.call("learn", { A: takes.A, B: takes.B, Seed: 1 }); }
+  catch (e) { busy = false; start(); throw e; }
+  busy = false; learned = true;
+  $("sWater").textContent = pct(r.accuracy); $("sLast").textContent = pct(r.lastTap); $("sGaps").textContent = pct(r.gapList);
+  $("n1").textContent = r.trained; $("n2").textContent = r.tested;
+  $("scores").hidden = false; $("playA").disabled = $("playB").disabled = false; $("ready").disabled = true;
+  say(r.accuracy < 0.8 ? "Learned, but these two rhythms are hard to tell apart. Try a pair that differs more." : "Learned. Tap either rhythm and the water will name it.");
+  drawTakes();
+}
+async function name(gaps) {
+  const y = await engine.call("name", { Gaps: gaps });
+  const who = y > 0 ? "A" : "B";
+  last = gaps;
+  say(Math.abs(y) < 0.3 ? "Not sure. It leans to " + who + "." : "That was " + who + ".");
+  if (expected) {
+    asked++; if (who === expected) right++;
+    $("guesses").textContent = "Played rhythms named correctly: " + right + " of " + asked + ".";
+    expected = null;
+  }
+  drawTakes();
+}
+let expected = null;
+async function play(which) {
+  if (busy) return;
+  const me = ++playing;
+  clearTimeout(timer); taps = [];
+  const src = takes[which][Math.floor(Math.random() * takes[which].length)], tempo = 0.92 + Math.random() * 0.16;
+  say("Playing.");
+  drop();
+  for (const g of src) {
+    await new Promise((f) => setTimeout(f, Math.max(80, g * tempo * (0.95 + Math.random() * 0.1))));
+    if (me !== playing) return;
+    drop();
+  }
+  expected = which;
+}
+$("playA").onclick = () => play("A");
+$("playB").onclick = () => play("B");
+$("again").onclick = () => { clearTimeout(timer); expected = null; start(); };
+$("ready").onclick = guard(async () => {
+  clearTimeout(timer); taps = [];
+  takes = { A: [READY.A], B: [READY.B] };
+  await learn();
+  say("Learned: A is short, short, long. B is long, short, short. Play one, or tap it yourself.");
+});
+const water = $("water");
+water.addEventListener("pointerdown", (e) => { e.preventDefault(); water.focus({ preventScroll: true }); expected = null; tap(); });
+addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || e.repeat || /^(BUTTON|A|INPUT|SELECT)$/.test(e.target.tagName)) return;
+  e.preventDefault(); expected = null; tap();
+});
+
+function drawTakes() {
+  const { c, w, h } = pen($("takes"));
+  const rows = [...takes.A.map((g) => ["A", g]), ...takes.B.map((g) => ["B", g])];
+  const now = taps.length ? taps.slice(1).map((t, i) => t - taps[i]) : last;
+  if (now) rows.push([taps.length ? "now" : "you", now]);
+  const span = Math.max(1500, ...rows.map(([, g]) => g.reduce((a, b) => a + b, 0)));
+  const rh = Math.min(30, (h - 10) / Math.max(rows.length, 1));
+  c.font = "600 14px sans-serif"; c.textBaseline = "middle";
+  if (!rows.length) { c.fillStyle = COLOR.muted; c.font = "15px sans-serif"; c.fillText("Your rhythms will show up here.", 14, 24); }
+  rows.forEach(([k, g], i) => {
+    const y = 5 + rh * (i + 0.5), col = k === "A" ? COLOR.accent : k === "B" ? COLOR.warm : COLOR.brand;
+    c.fillStyle = col; c.fillText(k, 12, y);
+    c.strokeStyle = COLOR.line; c.beginPath(); c.moveTo(56, y); c.lineTo(w - 12, y); c.stroke();
+    let x = 0;
+    for (const d of [0, ...g]) { x += d; c.beginPath(); c.arc(60 + (x / span) * (w - 80), y, 5, 0, 7); c.fill(); }
+  });
+}
+const small = document.createElement("canvas");
+function drawWater(f) {
+  const n = info.size, g = small.getContext("2d"), img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    // Light from the upper left: bright where the surface tilts that way.
+    const tilt = f[i] - f[Math.max(y - 1, 0) * n + Math.max(x - 1, 0)];
+    const v = Math.max(-1, Math.min(1, tilt * 5 + f[i] * 2)), k = v > 0 ? v : -v, to = v > 0 ? [214, 240, 243] : [16, 52, 84];
+    img.data[i * 4] = 62 + (to[0] - 62) * k; img.data[i * 4 + 1] = 139 + (to[1] - 139) * k; img.data[i * 4 + 2] = 158 + (to[2] - 158) * k; img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const { c, w, h } = pen(water);
+  c.imageSmoothingQuality = "high"; c.drawImage(small, 0, 0, w, h);
+  const s = w / n;
+  for (const p of info.probes) {
+    const v = Math.max(-1, Math.min(1, f[p] * 6));
+    c.beginPath(); c.arc(((p % n) + 0.5) * s, (Math.floor(p / n) + 0.5) * s, 5 + 4 * Math.abs(v), 0, 7);
+    c.fillStyle = v > 0.08 ? "#fff" : v < -0.08 ? COLOR.ink : COLOR.brand; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke();
+  }
+}
+async function loop() {
+  let at = performance.now(), shown = 0;
+  for (;;) {
+    await new Promise(requestAnimationFrame);
+    const now = performance.now(), steps = Math.min(20, Math.floor((now - at) / info.stepMs)), t = pending;
+    if (!steps && !t) continue;
+    at = steps === 20 ? now : at + steps * info.stepMs; pending -= t;
+    await engine.call("tankTick", { Steps: steps, Taps: t });
+    if (calm && now - shown < 250) continue;
+    shown = now;
+    drawWater(await engine.call("frame"));
+  }
+}
+addEventListener("resize", drawTakes);
+guard(async () => {
+  say("Loading the engine.");
+  info = await engine.call("tankNew", { Seed: 1 });
+  small.width = small.height = info.size;
+  start();
+  await loop();
+})();
+</script>

@@ -1,0 +1,101 @@
+<!--Your data|Train a Reservoir on Your Own Data|Load a CSV file, train a reservoir in your browser, find the odd moments and download the model.-->
+<p class="lead">Pick a CSV file with a column of numbers over time. The page trains on it here, in your browser. Your file isn't uploaded.</p>
+<p id="problem" class="problem" role="alert" hidden></p>
+<div class="panel">
+<div class="row"><label class="button" for="file" id="pick" style="color:#fff;font-weight:400">Choose a CSV file</label><input type="file" id="file" accept=".csv,text/csv,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"><button id="sample" class="quiet">Use the sample</button><span id="what"></span></div>
+<div class="row" id="ask" hidden style="margin-top:16px"><span><label for="col">Column</label> <select id="col"></select></span><span><label for="ahead">Predict</label> <select id="ahead"><option value="1">1 row ahead</option><option value="5">5 rows ahead</option><option value="20">20 rows ahead</option></select></span><button id="go">Train</button></div>
+</div>
+<p class="say" id="say" role="status" style="margin-top:18px">Loading the engine.</p>
+<div id="result" hidden>
+<div class="scores">
+<div class="score us"><b id="sRes">&nbsp;</b><span>error, reservoir with 100 units</span></div>
+<div class="score them"><b id="sLin">&nbsp;</b><span id="lLin">error, linear model</span></div>
+<div class="score"><b id="sRep">&nbsp;</b><span>error if you just repeat the last value</span></div>
+</div>
+<p class="note">0 is perfect. 1 is no better than guessing the average. Scored on the last fifth of the rows, which none of them saw.</p>
+<canvas id="chart" style="height:260px;margin-top:18px;border:1px solid #DCE3EA" role="img" aria-label="Your data, the model's predictions and the odd moments"></canvas>
+<p class="note"><span class="key" style="background:#17212E"></span>your data &nbsp; <span class="key" style="background:#0E7C86"></span>predicted &nbsp; <span class="key" style="background:#B8511F"></span>odd moments. The predicted line comes from the final model, trained again on all rows.</p>
+<p id="odd"></p>
+<div class="row"><button id="save">Download the model</button></div>
+<p class="note">One JSON file with every weight in it. Run it with the command-line tool, <code>reservoir run model.json data.csv</code>, or with <a href="https://github.com/softdevstudio/reservoircomputing/blob/main/docs/model-format.md">about 30 lines of Python</a>.</p>
+</div>
+<div class="after">
+<h2>What just happened</h2>
+<p>The page tried 18 settings on the first part of your data, kept the best and scored it on the rest. The linear model got the same treatment. Whichever did better on your data is the one to use, and the verdict says so.</p>
+<p>An odd moment is a row where the model's guess was off by more than six times the usual error. The value itself may look normal. It just wasn't what the signal was about to do.</p>
+</div>
+<script src="shared.js?v={{.Version}}"></script>
+<script>
+"use strict";
+let csv = "", name = "", got = null;
+// The sample is made up: a day-and-week rhythm with a little noise and two faults.
+function sample() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647 - 0.5;
+  const rows = ["hour,pump_load"];
+  for (let i = 0; i < 1200; i++) {
+    let v = 60 + 14 * Math.sin((i * 2 * Math.PI) / 24) + 6 * Math.sin((i * 2 * Math.PI) / 12 + 1) + 5 * Math.sin((i * 2 * Math.PI) / 168) + 1.2 * rnd();
+    if (i === 640) v -= 13;
+    if (i >= 910 && i < 914) v = 60;
+    rows.push(i + "," + v.toFixed(3));
+  }
+  return rows.join("\n") + "\n";
+}
+async function load(text, label) {
+  $("ask").hidden = $("result").hidden = true; got = null;
+  const c = await engine.call("columns", { CSV: text });
+  csv = text; name = label;
+  $("col").replaceChildren(...c.columns.map((n) => new Option(n, n)));
+  $("col").selectedIndex = c.columns.length - 1;
+  $("what").textContent = label + ", " + c.rows.toLocaleString("en-US") + " rows";
+  $("ask").hidden = false; $("say").textContent = "Pick a column and press Train.";
+}
+$("file").onchange = guard(async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (f.size > 5e6) throw new Error("that file is over 5 MB; the command-line tool has no such limit");
+  await load(await f.text(), f.name);
+});
+$("file").onfocus = () => { $("pick").style.outline = "3px solid #0E7C86"; };
+$("file").onblur = () => { $("pick").style.outline = ""; };
+$("sample").onclick = guard(async () => { await load(sample(), "made-up pump readings"); await train(); });
+$("go").onclick = guard(train);
+async function train() {
+  const target = $("col").value, ahead = Number($("ahead").value);
+  for (const b of ["go", "sample"]) $(b).disabled = true;
+  $("say").textContent = "Training. This can take a few seconds.";
+  const t0 = performance.now();
+  try { got = await engine.call("train", { CSV: csv, Target: [target], Horizon: ahead, Units: 100, Seed: 1 }); }
+  catch (e) { $("say").textContent = "Training stopped."; $("result").hidden = true; throw e; }
+  finally { for (const b of ["go", "sample"]) $(b).disabled = false; }
+  got.ahead = ahead;
+  $("sRes").textContent = num(got.reservoir); $("sLin").textContent = num(got.linear); $("sRep").textContent = num(got.repeat);
+  $("lLin").textContent = "error, linear model on the last " + got.linearRows + (got.linearRows === 1 ? " value" : " values");
+  $("say").textContent = got.verdict + " (" + ((performance.now() - t0) / 1000).toFixed(1) + " s)";
+  const o = got.surprises, list = o.slice().sort((a, b) => b.size - a.size).slice(0, 5).map((s) => "row " + (s.row + 1) + " (" + s.size.toFixed(0) + " times the usual error)");
+  $("odd").textContent = o.length ? (o.length === 1 ? "One odd moment: " : o.length + " odd moments. The largest: ") + list.join(", ") + "." : "No odd moments. Every row was close to what the model expected.";
+  $("result").hidden = false;
+  draw();
+}
+function draw() {
+  if (!got) return;
+  const { c, w, h } = pen($("chart")), a = got.actual.map((r) => r[0]), n = a.length;
+  let lo = Infinity, hi = -Infinity;
+  for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const m = (hi - lo || 1) * 0.06; lo -= m; hi += m;
+  const X = (i) => 10 + (i / Math.max(1, n - 1)) * (w - 20), Y = (v) => h - 10 - ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (h - 20);
+  const line = (f, from, to, col, wd) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); for (let i = from; i < to; i++) i === from ? c.moveTo(X(i), Y(f(i))) : c.lineTo(X(i), Y(f(i))); c.stroke(); };
+  c.fillStyle = COLOR.soft; c.fillRect(X(n - got.testRows), 0, w, h);
+  c.fillStyle = COLOR.muted; c.font = "13px sans-serif"; c.textAlign = "right"; c.fillText("held back for scoring", w - 12, 16);
+  line((i) => a[i], 0, n, COLOR.ink, 1.6);
+  line((i) => got.predicted[i - got.ahead][0], got.washout + got.ahead, n, COLOR.accent, 1);
+  c.strokeStyle = COLOR.warm; c.lineWidth = 2.5;
+  for (const s of got.surprises) { c.beginPath(); c.arc(X(s.row), Y(a[s.row]), 7, 0, 7); c.stroke(); }
+}
+$("save").onclick = () => {
+  const u = URL.createObjectURL(new Blob([got.model], { type: "application/json" })), l = document.createElement("a");
+  l.href = u; l.download = "model.json"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+};
+addEventListener("resize", draw);
+guard(async () => { await engine.call("version"); $("say").textContent = "Ready."; })();
+</script>

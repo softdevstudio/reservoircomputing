@@ -54,3 +54,23 @@ jobs:
         with:
           name: test-log-${{ matrix.os }}
           path: test.log
+
+  demos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: scripts/build-demos.sh
+      - name: Browser checks
+        run: |
+          set -o pipefail
+          pip install -q playwright && playwright install --with-deps chromium >/dev/null
+          python3 test/browser/check.py 2>&1 | tee browser.log || {
+            echo "::error::$(grep -E "FAIL|Error|console|request" browser.log | head -30 | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}')"
+            exit 1
+          }

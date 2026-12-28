@@ -74,6 +74,7 @@ water, only the part that reads the ripples.
     tank/             the simulated water tank
     cmd/reservoir/    command-line tool
     cmd/wasm/         WebAssembly bridge (build tag js && wasm)
+    internal/demo/    what the pages call, testable without a browser
     demos/            page sources: HTML, CSS, JavaScript
     scripts/          record-results.sh, build-demos.sh, check-version.sh
     docs/             model-format.md, cli.md
@@ -157,8 +158,8 @@ blow up. Errors go to standard error with exit code 1, bad usage with 2.
 
 `scripts/build-demos.sh` writes `dist/demos`:
 
-    index.html  bucket.html  inside.html  chaos.html
-    shared.css  shared.js  wasm_exec.js  reservoir.wasm
+    index.html  bucket.html  inside.html  chaos.html  data.html
+    shared.css  shared.js  worker.js  wasm_exec.js  reservoir.wasm
 
 - Works from any subfolder: relative paths only. It will be served at
   `/demos/` as plain static files.
@@ -221,24 +222,24 @@ site:
   The README is the manual. Done when: a second run gives the same scores.
 
 **Phase 2, demos**
-- [ ] 2A WebAssembly bridge, worker, shared page and `build-demos.sh`. Done
+- [x] 2A WebAssembly bridge, worker, shared page and `build-demos.sh`. Done
   when: a test page trains a model in the browser and a Node test shows the
   same output as the command-line tool to 1e-9.
-- [ ] 2B `bucket.html`. The visitor taps rhythm A a few times, then rhythm B.
+- [x] 2B `bucket.html`. The visitor taps rhythm A a few times, then rhythm B.
   The engine makes timing variations of those taps, trains the readout, then
   names each new rhythm the visitor taps. Water drawn live with the probes
   visible. Compared with a linear model that sees only the latest tap and no
   history, and the page says that is the comparison. Ready-made rhythms for
   people who don't want to tap.
-- [ ] 2C `inside.html`. About 50 units drawn as a network, activity shown
+- [x] 2C `inside.html`. About 50 units drawn as a network, activity shown
   live. One slider for spectral radius with the zones "forgets", "useful" and
   "chaotic" taken from measurement, not fixed numbers. Two copies started from
   different states run side by side, so the visitor sees them meet or drift
   apart. A memory score updates with the slider.
-- [ ] 2D `chaos.html`. Train on Lorenz, press go, watch the reservoir run
+- [x] 2D `chaos.html`. Train on Lorenz, press go, watch the reservoir run
   alone next to the true path and the linear model. The score is how long each
   lasted. A new seed button, and the visitor's best and median so far.
-- [ ] 2E Browser check of all pages at 360 px and desktop width, keyboard use,
+- [x] 2E Browser check of all pages at 360 px and desktop width, keyboard use,
   no outside requests, console clean. Update `test/results`. Done when:
   `dist/demos` is ready for the site and this file says so.
 
@@ -251,8 +252,9 @@ site:
   `static/demos`, pages, posts, launch.
 
 **Phase 4, version 0.2**
-- [ ] 4A Demo 4, your data: CSV or microphone, train locally, flag anomalies,
-  download the model
+- [x] 4A Demo 4, your data: CSV, train locally, flag odd moments, download the
+  model. Brought forward into 0.1.0, so the site keeps its promise from day one.
+- [ ] 4A2 Microphone input for demo 4
 - [ ] 4B Export as a C header for microcontrollers
 - [ ] 4C Site update
 
@@ -277,3 +279,7 @@ None yet.
 ## Done
 
 - 2026-12-28, Claude: plan, specs and phase 1 (engine, tool, checks, results).
+- 2026-12-28, Claude: phase 2 (demos) plus demo 4. `test/browser/check.py` drives
+  every page in Chromium at 1280 and 360 px and runs in CI. It also proves that a
+  model downloaded from the page gives the same answers in the command-line tool
+  and in plain Python.

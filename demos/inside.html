@@ -1,0 +1,111 @@
+<!--Inside|Inside a Reservoir, from Forgetful to Chaotic|Move one slider and watch two copies of the same random network meet, remember or drift apart for good.-->
+<p class="lead">Here is one random network, twice. Both copies get the same input but start from different states. Move the slider and see whether they end up alike.</p>
+<p id="problem" class="problem" role="alert" hidden></p>
+<div class="panel">
+<label for="radius">Strength of the connections (spectral radius): <span id="rv">0.9</span></label>
+<input type="range" id="radius" min="0" max="3" step="0.1" value="0.9">
+<canvas id="zones" style="height:92px;background:none" role="img" aria-label="Memory for each setting of the slider, coloured by zone"></canvas>
+<p class="note"><span class="key" style="background:#B9C4CF"></span>forgets &nbsp; <span class="key" style="background:#0E7C86"></span>useful &nbsp; <span class="key" style="background:#B8511F"></span>chaotic. The bars show how many steps of input this network can recall, measured just now in your browser.</p>
+</div>
+<p class="say" id="say" role="status" style="margin:20px 0 12px">Loading the engine.</p>
+<div class="stage" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div><canvas id="one" style="aspect-ratio:1.25;border:1px solid #DCE3EA" role="img" aria-label="Copy one"></canvas><p class="note">Copy one</p></div>
+<div><canvas id="two" style="aspect-ratio:1.25;border:1px solid #DCE3EA" role="img" aria-label="Copy two"></canvas><p class="note">Copy two</p></div>
+</div>
+<div class="row" style="margin-top:16px"><button id="scatter">Knock both out of step</button><button id="fresh" class="quiet">Draw another network</button></div>
+<div class="scores">
+<div class="score us"><b id="mem">&nbsp;</b><span>steps of input this reservoir can recall</span></div>
+<div class="score"><b id="gap">&nbsp;</b><span>difference between the copies (0 is identical)</span></div>
+</div>
+<div class="after">
+<h2>What just happened</h2>
+<p>With weak connections the copies agree at once, because the network hardly holds on to anything. Turn them up and the past lingers longer. Turn them up too far and the network listens to itself more than to the input. The copies never meet again, so its state no longer tells you what came in.</p>
+<p>The best setting is just before that point. It's usually near 1, but it moves with the network and with the input, which is why this page measures it.</p>
+<p>A plain list of the last few inputs would remember them perfectly. What the network adds is mixing: it bends and combines them, so that a simple linear reader can find patterns that aren't straight lines.</p>
+<p><a href="chaos.html">Next: use it to predict chaos</a></p>
+</div>
+<script src="shared.js?v={{.Version}}"></script>
+<script>
+"use strict";
+const UNITS = 50;
+let seed = 1, links = [], sweep = [], turn = 0;
+const places = (() => { // spread the units evenly over an oval
+  const p = [];
+  for (let i = 0; i < UNITS; i++) { const r = Math.sqrt((i + 0.5) / UNITS), a = i * 2.39996; p.push([0.5 + 0.45 * r * Math.cos(a), 0.5 + 0.44 * r * Math.sin(a)]); }
+  return p;
+})();
+const TINT = { forgets: "#B9C4CF", useful: COLOR.accent, chaotic: COLOR.warm };
+const radius = () => Number($("radius").value);
+const here = () => sweep[Math.round(radius() * 10)];
+
+function drawNet(cv, x) {
+  const { c, w, h } = pen(cv), at = (i) => [places[i][0] * w, places[i][1] * h];
+  c.lineWidth = 1;
+  for (const [from, to, v] of links) {
+    c.strokeStyle = COLOR.brand; c.globalAlpha = Math.min(0.5, 0.04 + 0.35 * Math.abs(v * x[from]));
+    c.beginPath(); c.moveTo(...at(from)); c.lineTo(...at(to)); c.stroke();
+  }
+  c.globalAlpha = 1;
+  const r = Math.max(4, w / 55);
+  x.forEach((v, i) => {
+    const k = Math.min(1, Math.abs(v) * 1.3), t = v > 0 ? [14, 124, 134] : [184, 81, 31];
+    c.beginPath(); c.arc(...at(i), r, 0, 7);
+    c.fillStyle = `rgb(${t.map((q) => Math.round(244 + (q - 244) * k))})`; c.fill(); c.strokeStyle = "#8795A3"; c.stroke();
+  });
+}
+function drawZones() {
+  const { c, w, h } = pen($("zones")), top = Math.max(1, ...sweep.map((p) => p.memory)), pad = 14, step = (w - 2 * pad) / 30;
+  sweep.forEach((p, i) => {
+    const bh = Math.max(3, (p.memory / top) * (h - 26)), x = pad + i * step, on = i === Math.round(radius() * 10);
+    c.fillStyle = TINT[p.zone]; c.globalAlpha = on ? 1 : 0.55; c.fillRect(x - step * 0.4, h - 18 - bh, step * 0.8, bh);
+    if (on) { c.strokeStyle = COLOR.ink; c.lineWidth = 2; c.strokeRect(x - step * 0.4, h - 18 - bh, step * 0.8, bh); }
+  });
+  c.globalAlpha = 1; c.fillStyle = COLOR.muted; c.font = "13px sans-serif"; c.textAlign = "center";
+  [0, 1, 2, 3].forEach((v) => c.fillText(v, pad + v * 10 * step, h - 2));
+}
+const WORDS = {
+  forgets: () => here().radius < 1.2 ? "Forgets. The copies meet fast, and so does everything it heard." : "The copies meet here, but it recalls little of the input.",
+  useful: () => "Useful. The copies still meet, and the past lingers longest around here.",
+  chaotic: () => "Chaotic. The copies don't settle on the same state.",
+};
+function tell() {
+  if (!sweep.length) return;
+  $("rv").textContent = radius().toFixed(1);
+  $("radius").setAttribute("aria-valuetext", radius().toFixed(1) + ", " + here().zone);
+  $("say").textContent = WORDS[here().zone]();
+  $("mem").textContent = here().memory.toFixed(1);
+  drawZones();
+}
+async function rebuild() {
+  const me = ++turn;
+  tell();
+  const r = await engine.call("twinNew", { Units: UNITS, Radius: radius(), Seed: seed });
+  if (me === turn) links = r.links;
+}
+async function measure() {
+  $("say").textContent = "Measuring this network at 31 settings.";
+  $("fresh").disabled = true;
+  try { sweep = await engine.call("sweep", { Units: UNITS, Seed: seed }); } finally { $("fresh").disabled = false; }
+  await rebuild();
+}
+let scatter = false;
+$("radius").oninput = guard(rebuild);
+$("scatter").onclick = () => { scatter = true; };
+$("fresh").onclick = guard(async () => { seed = 1 + Math.floor(Math.random() * 1e6); await measure(); });
+addEventListener("resize", drawZones);
+guard(async () => {
+  await measure();
+  let shown = 0;
+  for (;;) {
+    await new Promise(requestAnimationFrame);
+    const now = performance.now();
+    if (now - shown < (calm ? 700 : 90)) continue;
+    shown = now;
+    const s = scatter; scatter = false;
+    const r = await engine.call("twinStep", { Steps: s ? 0 : 1, Scatter: s });
+    if (r.a.length !== UNITS) continue;
+    drawNet($("one"), r.a); drawNet($("two"), r.b);
+    $("gap").textContent = r.distance < 5e-4 ? "0" : r.distance.toFixed(3);
+  }
+})();
+</script>

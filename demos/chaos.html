@@ -1,0 +1,90 @@
+<!--Chaos|Predict Chaos with a Reservoir|Train a small reservoir on the Lorenz system in your browser, let it run alone and see how long it keeps up.-->
+<p class="lead">Press the button. A reservoir trains on a chaotic system, then has to carry on alone, feeding on its own guesses. How long will it keep up?</p>
+<p id="problem" class="problem" role="alert" hidden></p>
+<div class="stage">
+<canvas id="path" style="aspect-ratio:1.15;border:1px solid #DCE3EA" role="img" aria-label="The true path and the two forecasts, seen from the side"></canvas>
+<div class="panel">
+<div class="row"><button id="go" disabled>Train and run</button></div>
+<p class="say" id="say" role="status" style="margin-top:14px">Loading the engine.</p>
+<p class="note" style="margin-top:0"><span class="key" style="background:#17212E"></span>the real path<br><span class="key" style="background:#0E7C86"></span>reservoir, 200 units<br><span class="key" style="background:#B8511F"></span>linear model</p>
+<canvas id="line" style="height:170px;margin-top:14px" role="img" aria-label="One coordinate over time, for the real system and both forecasts"></canvas>
+<p class="note">The same run over time. Dashed lines mark where each forecast lost the path.</p>
+</div>
+</div>
+<div class="scores">
+<div class="score us"><b id="sRes">&nbsp;</b><span>Lyapunov times the reservoir kept up</span></div>
+<div class="score them"><b id="sLin">&nbsp;</b><span>Lyapunov times for the linear model</span></div>
+<div class="score"><b id="sMed">&nbsp;</b><span id="medL">median of your runs</span></div>
+<div class="score"><b id="sBest">&nbsp;</b><span>your best run</span></div>
+</div>
+<div class="after">
+<h2>What just happened</h2>
+<p>This is the Lorenz system, a toy model of moving air from 1963. It follows fixed rules, yet any tiny error grows until the forecast is worthless. One Lyapunov time is how long an error takes to grow about 2.7 times. So keeping up for five of them means the first errors were very small.</p>
+<p>The reservoir saw <span id="rows">4,000</span> rows and no equations. Only its readout was trained. It loses the path in the end, as every forecast of chaos must, but it often goes on drawing the same butterfly.</p>
+<p>Runs vary a lot. Press again and look at the median, not the best.</p>
+<p><a href="data.html">Next: try it on your own data</a></p>
+</div>
+<script src="shared.js?v={{.Version}}"></script>
+<script>
+"use strict";
+let run = null, shown = 0, turn = 0;
+const past = [];
+const lt = (steps) => steps * run.lyapunovPerStep;
+function trail(c, pts, n, col, width, X, Y, back) {
+  const from = Math.max(0, n - back), to = Math.min(n, pts.length);
+  c.strokeStyle = col; c.lineWidth = width; c.lineJoin = "round"; c.beginPath();
+  for (let i = from; i < to; i++) { const p = pts[i]; i === from ? c.moveTo(X(p), Y(p)) : c.lineTo(X(p), Y(p)); }
+  c.stroke();
+  if (to > 0) { c.fillStyle = col; c.beginPath(); c.arc(X(pts[to - 1]), Y(pts[to - 1]), 4.5, 0, 7); c.fill(); }
+}
+function draw() {
+  if (!run) return;
+  const n = shown;
+  {
+    const { c, w, h } = pen($("path")), X = (p) => w / 2 + (p[0] / 23) * (w / 2 - 14), Y = (p) => h - 14 - (p[2] / 50) * (h - 28);
+    c.globalAlpha = 0.16; trail(c, run.truth, run.truth.length, COLOR.muted, 1, X, Y, 1e9); c.globalAlpha = 1;
+    trail(c, run.linear, Math.min(n, run.linearSteps + 60), COLOR.warm, 2, X, Y, 160);
+    trail(c, run.truth, n, COLOR.ink, 2, X, Y, 160);
+    trail(c, run.reservoir, n, COLOR.accent, 2.5, X, Y, 160);
+  }
+  const { c, w, h } = pen($("line")), N = run.truth.length, X = (i) => 8 + (i / N) * (w - 16), Y = (v) => h / 2 - (Math.max(-24, Math.min(24, v)) / 24) * (h / 2 - 8);
+  for (const [pts, col, wd, end] of [[run.linear, COLOR.warm, 1.5, run.linearSteps + 60], [run.truth, COLOR.ink, 1.5, N], [run.reservoir, COLOR.accent, 2, N]]) {
+    c.strokeStyle = col; c.lineWidth = wd; c.beginPath();
+    for (let i = 0; i < Math.min(n, pts.length, end); i++) i ? c.lineTo(X(i), Y(pts[i][0])) : c.moveTo(X(i), Y(pts[i][0]));
+    c.stroke();
+  }
+  c.setLineDash([4, 4]);
+  for (const [s, col] of [[run.linearSteps, COLOR.warm], [run.reservoirSteps, COLOR.accent]]) if (s < n) { c.strokeStyle = col; c.beginPath(); c.moveTo(X(s), 4); c.lineTo(X(s), h - 4); c.stroke(); }
+  c.setLineDash([]);
+}
+$("go").onclick = guard(async () => {
+  const me = ++turn;
+  $("go").disabled = true; $("say").textContent = "Training.";
+  const t0 = performance.now();
+  try { run = await engine.call("chaos", { Seed: 1 + Math.floor(Math.random() * 1e6), Units: 200 }); }
+  finally { $("go").disabled = false; $("go").textContent = "Another run"; }
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  $("rows").textContent = run.trainRows.toLocaleString("en-US");
+  $("sRes").textContent = $("sLin").textContent = "\u00a0";
+  shown = calm ? run.truth.length : 0;
+  $("say").textContent = "Trained in " + secs + " s. Now running alone.";
+  while (shown < run.truth.length) {
+    await new Promise(requestAnimationFrame);
+    if (me !== turn) return;
+    shown = Math.min(run.truth.length, shown + 2);
+    $("sRes").textContent = lt(Math.min(shown, run.reservoirSteps)).toFixed(1);
+    $("sLin").textContent = lt(Math.min(shown, run.linearSteps)).toFixed(1);
+    draw();
+  }
+  draw();
+  const r = lt(run.reservoirSteps);
+  past.push(r);
+  const s = [...past].sort((a, b) => a - b), m = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  $("sRes").textContent = r.toFixed(1); $("sLin").textContent = lt(run.linearSteps).toFixed(1);
+  $("sMed").textContent = m.toFixed(1); $("sBest").textContent = s[s.length - 1].toFixed(1);
+  $("medL").textContent = "median of your " + past.length + (past.length === 1 ? " run" : " runs");
+  $("say").textContent = run.reservoirSteps === run.truth.length ? "It kept up to the end of the run." : "Trained in " + secs + " s. It kept up for " + r.toFixed(1) + " Lyapunov times.";
+});
+addEventListener("resize", draw);
+guard(async () => { await engine.call("version"); $("go").disabled = false; $("say").textContent = "Ready."; })();
+</script>

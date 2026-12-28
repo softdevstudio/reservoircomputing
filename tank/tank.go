@@ -19,6 +19,7 @@ const (
 	// StepMS is how much real time one step stands for.
 	StepMS = 15
 
+	reach = 4   // how far from its centre a pebble pushes the water
 	speed = 0.2 // squared wave speed; the scheme is stable below 0.5
 	// damping is the share of the surface's motion kept at each step. Less
 	// damping rings for longer but smears the rhythm: 0.985 names about 95% of
@@ -53,18 +54,24 @@ func (t *Tank) Reset() {
 	clear(t.prev)
 }
 
-// Tap drops a pebble at column x, row y (cells). The average height stays zero.
+// Tap drops a pebble at column x, row y (cells). The pebble pushes up a smooth
+// bump, since a sharp one would break up into a checkerboard. The average height
+// stays zero.
 func (t *Tank) Tap(x, y int) {
-	x, y = min(max(x, 1), Size-2), min(max(y, 1), Size-2)
-	for dy := -1; dy <= 1; dy++ {
-		for dx := -1; dx <= 1; dx++ {
-			t.h[(y+dy)*Size+x+dx]++
-			t.prev[(y+dy)*Size+x+dx]++
+	x, y = min(max(x, reach), Size-1-reach), min(max(y, reach), Size-1-reach)
+	sum := 0.0
+	for dy := -reach; dy <= reach; dy++ {
+		for dx := -reach; dx <= reach; dx++ {
+			v := 2.2 * math.Exp(-float64(dx*dx+dy*dy)/3.2)
+			i := (y+dy)*Size + x + dx
+			t.h[i] += v
+			t.prev[i] += v
+			sum += v
 		}
 	}
 	for i := range t.h {
-		t.h[i] -= 9.0 / (Size * Size)
-		t.prev[i] -= 9.0 / (Size * Size)
+		t.h[i] -= sum / (Size * Size)
+		t.prev[i] -= sum / (Size * Size)
 	}
 }
 
