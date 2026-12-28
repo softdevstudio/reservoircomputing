@@ -1,0 +1,5 @@
+dist/
+/*.test
+/reservoir.exe
+/out/
+__pycache__/

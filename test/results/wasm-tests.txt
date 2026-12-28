@@ -1,0 +1,3 @@
+ok  	github.com/softdevstudio/reservoircomputing/reservoir	4.089s
+ok  	github.com/softdevstudio/reservoircomputing/signals	0.242s
+ok  	github.com/softdevstudio/reservoircomputing/tank	2.341s

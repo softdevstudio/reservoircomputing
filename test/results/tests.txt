@@ -1,0 +1,35 @@
+--- PASS: TestTrainRunForecastInfo (0.23s)
+--- PASS: TestBadInput (0.06s)
+--- PASS: TestHeaderlessAndVersion (0.07s)
+ok  	github.com/softdevstudio/reservoircomputing/cmd/reservoir	0.922s
+--- PASS: TestAgreesWithReservoirPy (0.00s)
+--- PASS: TestGeneratorIsPinned (0.00s)
+--- PASS: TestSpectralRadius (0.00s)
+--- PASS: TestSameSeedSameNetwork (0.02s)
+--- PASS: TestForgetsItsStartOnlyWhenStable (0.04s)
+--- PASS: TestRidgeByHand (0.00s)
+--- PASS: TestSavedModelGivesIdenticalAnswers (0.04s)
+--- PASS: TestDamagedModelFiles (0.00s)
+--- PASS: TestBadTrainingData (0.00s)
+--- PASS: TestBadSettings (0.00s)
+    reservoir_test.go:306: 10 units remember 9.9
+    reservoir_test.go:306: 30 units remember 19.7
+--- PASS: TestMemoryCapacityStaysUnderTheLimit (0.03s)
+    reservoir_test.go:341: reservoir [414 325 443 385 433 496 243 412 433 184 424 525] median 7.50 Lyapunov times, linear [9 8 18 8 12 27 7 29 27 9 16 18] median 0.22
+--- PASS: TestLorenzFreeRun (9.94s)
+--- PASS: TestScores (0.00s)
+--- PASS: TestRunawayForecastStops (0.00s)
+--- PASS: TestChoosingSettingsNeverSeesTheTestRows (0.18s)
+ok  	github.com/softdevstudio/reservoircomputing/reservoir	10.267s
+--- PASS: TestLorenzStaysOnTheAttractor (0.00s)
+--- PASS: TestMackeyGlassRange (0.00s)
+    signals_test.go:53: 0 redraws in 40 seeds
+--- PASS: TestNARMA10 (0.02s)
+ok  	github.com/softdevstudio/reservoircomputing/signals	0.030s
+--- PASS: TestWaterStaysCalmAndLevel (0.03s)
+--- PASS: TestTapsAtTheEdgeAreSafe (0.00s)
+    tank_test.go:46: tank 0.998, last tap only 0.500, gap list 1.000
+--- PASS: TestListenerTellsRhythmsApart (0.26s)
+--- PASS: TestSameRhythmTwiceIsChance (0.26s)
+--- PASS: TestBadRhythms (0.00s)
+ok  	github.com/softdevstudio/reservoircomputing/tank	0.553s

@@ -1,0 +1,141 @@
+{
+ "seeds": 20,
+ "narmaRedraws": 0,
+ "rows": [
+  {
+   "task": "Mackey-Glass, 1 step ahead",
+   "unit": "error",
+   "model": "reservoir, 300 units",
+   "median": 0.00010007943274877162,
+   "lowest": 0.00007648178252743235,
+   "highest": 0.00013912715999467786,
+   "higherIsBetter": false
+  },
+  {
+   "task": "Mackey-Glass, 1 step ahead",
+   "unit": "error",
+   "model": "linear model",
+   "median": 0.0006067666334096554,
+   "lowest": 0.0005925563623087279,
+   "highest": 0.0006331076515103603,
+   "higherIsBetter": false
+  },
+  {
+   "task": "Mackey-Glass, 20 steps ahead",
+   "unit": "error",
+   "model": "reservoir, 300 units",
+   "median": 0.0002625273861513367,
+   "lowest": 0.0002103911953801716,
+   "highest": 0.0004365909995243332,
+   "higherIsBetter": false
+  },
+  {
+   "task": "Mackey-Glass, 20 steps ahead",
+   "unit": "error",
+   "model": "linear model",
+   "median": 0.44813794038260896,
+   "lowest": 0.436818404390068,
+   "highest": 0.4712290498628968,
+   "higherIsBetter": false
+  },
+  {
+   "task": "NARMA10",
+   "unit": "error",
+   "model": "reservoir, 300 units",
+   "median": 0.1779114624634985,
+   "lowest": 0.15554900340603442,
+   "highest": 0.22954925951727403,
+   "higherIsBetter": false
+  },
+  {
+   "task": "NARMA10",
+   "unit": "error",
+   "model": "linear model",
+   "median": 0.38338523470762886,
+   "lowest": 0.3491040519070934,
+   "highest": 0.4371010797812281,
+   "higherIsBetter": false
+  },
+  {
+   "task": "Lorenz, running alone",
+   "unit": "Lyapunov times",
+   "model": "reservoir, 100 units",
+   "median": 4.511880000000001,
+   "lowest": 2.68176,
+   "highest": 9.83916,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Lorenz, running alone",
+   "unit": "Lyapunov times",
+   "model": "reservoir, 300 units",
+   "median": 7.68288,
+   "lowest": 3.24348,
+   "highest": 9.513,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Lorenz, running alone",
+   "unit": "Lyapunov times",
+   "model": "linear model",
+   "median": 0.23556000000000002,
+   "lowest": 0.12684,
+   "highest": 0.5436,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Memory, spectral radius 0.3",
+   "unit": "steps",
+   "model": "reservoir, 100 units",
+   "median": 10.466941378141536,
+   "lowest": 9.981165581342825,
+   "highest": 10.853579564502585,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Memory, spectral radius 0.9",
+   "unit": "steps",
+   "model": "reservoir, 100 units",
+   "median": 22.56873175561377,
+   "lowest": 18.351604989283196,
+   "highest": 24.55180764894394,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Memory, spectral radius 1.5",
+   "unit": "steps",
+   "model": "reservoir, 100 units",
+   "median": 5.342497253901085,
+   "lowest": 2.1050099153056308,
+   "highest": 20.84915969026209,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Bucket, two rhythms",
+   "unit": "% right",
+   "model": "water, 12 probes",
+   "median": 100,
+   "lowest": 98.25,
+   "highest": 100,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Bucket, two rhythms",
+   "unit": "% right",
+   "model": "linear, latest tap only",
+   "median": 50,
+   "lowest": 50,
+   "highest": 50,
+   "higherIsBetter": true
+  },
+  {
+   "task": "Bucket, two rhythms",
+   "unit": "% right",
+   "model": "linear, given every gap",
+   "median": 100,
+   "lowest": 100,
+   "highest": 100,
+   "higherIsBetter": true
+  }
+ ]
+}

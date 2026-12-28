@@ -195,27 +195,27 @@ site:
 ## Plan
 
 **Phase 1, engine**
-- [ ] 1A Repo setup and core. License files, version files, CI on Linux and
+- [x] 1A Repo setup and core. License files, version files, CI on Linux and
   macOS copied from the oqft pattern, then the network, spectral radius and
   random generator. Done when: same seed gives the same weights in a golden
   test; spectral radius is within 0.5% of known values; two different starting
   states converge at radius 0.9 and stay apart at radius 3 with weak input.
-- [ ] 1B Training and the model file. Done when: the readout matches a
+- [x] 1B Training and the model file. Done when: the readout matches a
   hand-solved case; save, load and run gives identical output; damaged,
   truncated and wrong-size files each give a clear error.
-- [ ] 1C Signals, scoring and the linear baseline. Scores: normalised error,
+- [x] 1C Signals, scoring and the linear baseline. Scores: normalised error,
   memory capacity, and valid prediction time in Lyapunov times. Done when:
   memory capacity never exceeds the number of units, and free-running Lorenz
   reaches a median of at least 4 Lyapunov times over 12 seeds with 300 units.
-- [ ] 1D Command-line tool and `docs/cli.md`. Done when: every command has a
+- [x] 1D Command-line tool and `docs/cli.md`. Done when: every command has a
   test that runs the built binary, including bad input.
-- [ ] 1E Outside checks. ReservoirPy given the same weights must produce the
+- [x] 1E Outside checks. ReservoirPy given the same weights must produce the
   same states to 1e-9 and the same predictions to 1e-6; a plain Python script
   must run a saved model to 1e-9; the engine's tests must pass under
   WebAssembly with Node. ReservoirPy and numpy are used by the check script
   only. Commit its output as fixtures so `go test` needs no Python. Done when:
   all three pass and the WebAssembly run is in CI.
-- [ ] 1F Recorded results and README. `scripts/record-results.sh` writes
+- [x] 1F Recorded results and README. `scripts/record-results.sh` writes
   Mackey-Glass, NARMA10, Lorenz and memory capacity, 20 seeds each, median and
   range, with the linear model beside them, plus the machine and Go version.
   The README is the manual. Done when: a second run gives the same scores.
@@ -264,10 +264,16 @@ site:
 Claude, 2026-12-28: phases 1 to 3 in order, pushed step by step. Resume at the
 first unticked item in the plan.
 
+Phase 1 notes: water damping went from 0.985 to 0.9, because long ringing smeared
+the rhythms (95% right against 99%). `scripts/test-wasm.sh` trims the environment,
+since Go refuses to start WebAssembly with a large one. The rhythm result needs
+care on the site: a linear model that is handed every gap also gets 100%, so the
+claim is that the water remembers for you.
+
 ## Open questions
 
 None yet.
 
 ## Done
 
-- 2026-12-28, Claude: plan and specs. No code has been written yet.
+- 2026-12-28, Claude: plan, specs and phase 1 (engine, tool, checks, results).

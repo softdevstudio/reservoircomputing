@@ -1,0 +1,4 @@
+reservoirpy 0.4.3, numpy 2.5.3
+plain Python vs reservoir run, largest difference:      8.2e-15 (limit 1e-9)
+ReservoirPy states vs the update rule:                  0 (limit 1e-9)
+ReservoirPy readout vs ours, largest difference:        6.3e-10 (limit 1e-6)

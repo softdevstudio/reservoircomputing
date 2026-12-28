@@ -1,0 +1,11 @@
+Copyright 2026 SoftDevStudio.com
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes third-party software listed in THIRD_PARTY_LICENSES.md.
+
+The leaky echo state network implemented here follows Herbert Jaeger, "The
+echo state approach to analysing and training recurrent neural networks"
+(2001), and Mantas Lukosevicius, "A Practical Guide to Applying Echo State
+Networks" (2012). The bucket demo was inspired by Chrisantha Fernando and
+Sampsa Sojakka, "Pattern Recognition in a Bucket" (2003). This project is not
+affiliated with the authors.
